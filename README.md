@@ -12,9 +12,9 @@ the results are published in-app.
 [![ML](https://github.com/kymanirjarrett/subspot/actions/workflows/ml.yml/badge.svg)](https://github.com/kymanirjarrett/subspot/actions/workflows/ml.yml)
 [![iOS](https://github.com/kymanirjarrett/subspot/actions/workflows/ios.yml/badge.svg)](https://github.com/kymanirjarrett/subspot/actions/workflows/ios.yml)
 
-> 🚧 **Status:** early development. The C++ match and season simulators, the Poisson and
-> Dixon-Coles models, and the walk-forward backtest are working and tested; the PyTorch model and
-> the iOS app are next. See the [roadmap](#roadmap) and the [backtest results](#backtest-results).
+> 🚧 **Status:** early development. The C++ match and season simulators, the Poisson,
+> Dixon-Coles and PyTorch models, and the walk-forward backtest are working and tested; the Core ML
+> export and the iOS app are next. See the [roadmap](#roadmap) and the [backtest results](#backtest-results).
 
 ## How it works
 
@@ -138,6 +138,34 @@ Rebuild this section (downloads the CSVs into `ml/data/raw/` on first run):
 python -m subspot_ml.backtest
 ```
 
+### PyTorch model (Phase 3)
+
+Each team gets learned attack and defence ratings plus small "style" embeddings whose dot product
+lets a matchup score more or less than the ratings alone suggest, with a home-advantage term.
+Probabilities come from the Poisson pmf of the predicted goal rates, so unlike Dixon-Coles it has
+no low-score correction. Same walk-forward refits and scored matches as above.
+
+<!-- neural:start -->
+| Season | Matches | Log loss: PyTorch | Log loss: Dixon-Coles | Log loss: Closing odds | Brier: PyTorch | Brier: Dixon-Coles | Brier: Closing odds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2021-22 | 379 | 0.9603 | 0.9671 | 0.9355 | 0.5689 | 0.5712 | 0.5535 |
+| 2022-23 | 378 | 0.9898 | 1.0126 | 0.9622 | 0.5897 | 0.5996 | 0.5713 |
+| 2023-24 | 378 | 0.9447 | 0.9352 | 0.9015 | 0.5571 | 0.5506 | 0.5272 |
+| 2024-25 | 379 | 0.9846 | 0.9792 | 0.9681 | 0.5879 | 0.5864 | 0.5763 |
+| 2025-26 | 208 | 0.9988 | 1.0505 | 0.9865 | 0.5949 | 0.6059 | 0.5905 |
+| **All** | 1722 | 0.9734 | 0.9828 | 0.9472 | 0.5782 | 0.5805 | 0.5611 |
+
+PyTorch model: style dimension 1, L2 10.0, time decay xi = 0.003 per day, all chosen on 2020-21. Same scored matches as the table above. In the saved model the largest style interaction is 8.7e-11 on the log-rate scale, against rating spreads of about 0.18, so at the chosen L2 the embeddings carry almost nothing and the model behaves like a heavily shrunk attack/defence Poisson model with time decay.
+<!-- neural:end -->
+
+Train, evaluate and save the model (`ml/artifacts/goal_rates.pt`, gitignored). The full run
+takes about 20 minutes on an Apple M4, almost all of it in the walk-forward refits:
+
+```bash
+pip install -e "ml[torch]"
+python -m subspot_ml.train
+```
+
 ## Roadmap
 
 - [x] C++ Monte Carlo engine, tested against closed-form Poisson
@@ -145,7 +173,7 @@ python -m subspot_ml.backtest
 - [x] Poisson attack/defence baseline with log loss and Brier score
 - [x] **Phase 1:** Dixon-Coles baseline and walk-forward backtest vs Pinnacle closing odds
 - [ ] **Phase 2:** Game-state effects in the engine (trailing teams push, leading teams sit deeper)
-- [ ] **Phase 3:** PyTorch model with learned team embeddings that beats the baseline
+- [x] **Phase 3:** PyTorch model with learned team embeddings, walk-forward evaluated against Dixon-Coles
 - [ ] **Phase 4:** iOS app with Core ML, on-device simulation, season simulator, TestFlight
 - [ ] AWS pipeline: Lambda ingestion, Glue/Athena features, Step Functions weekly retrain
 
