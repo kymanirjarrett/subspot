@@ -2,14 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
-#include <random>
 #include <stdexcept>
 #include <thread>
 
+#include "subspot/random.hpp"
+
 namespace subspot {
 namespace {
-
-constexpr int kMinutes = 90;
 
 struct Tally {
   std::size_t home_wins = 0;
@@ -20,29 +19,17 @@ struct Tally {
   std::vector<std::size_t> grid;
 };
 
-// SplitMix64: turns (seed, thread index) into well-separated RNG seeds.
-std::uint64_t split_mix(std::uint64_t x) {
-  x += 0x9E3779B97F4A7C15ULL;
-  x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
-  x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
-  return x ^ (x >> 31);
-}
-
 void run_batch(const MatchRates& rates, std::size_t n, std::uint64_t seed, int max_goals,
                Tally& tally) {
   std::mt19937_64 rng(seed);
-  std::poisson_distribution<int> home_minute(rates.home_xg / kMinutes);
-  std::poisson_distribution<int> away_minute(rates.away_xg / kMinutes);
   const int width = max_goals + 1;
   tally.grid.assign(static_cast<std::size_t>(width * width), 0);
 
   for (std::size_t i = 0; i < n; ++i) {
-    int home = 0;
-    int away = 0;
-    for (int minute = 0; minute < kMinutes; ++minute) {
-      home += home_minute(rng);
-      away += away_minute(rng);
-    }
+    // A sum of independent Poissons is Poisson with the summed rate, so one draw per side is
+    // the same distribution as 90 per-minute draws at 1/90 of the cost.
+    const int home = poisson_knuth(rates.home_xg, rng);
+    const int away = poisson_knuth(rates.away_xg, rng);
     if (home > away) {
       ++tally.home_wins;
     } else if (home == away) {
