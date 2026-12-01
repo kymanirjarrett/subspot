@@ -25,3 +25,25 @@ def brier_score(probs: np.ndarray, results: list[str] | np.ndarray) -> float:
     """Mean squared error between the probability vector and the one-hot outcome."""
     probs = np.asarray(probs, dtype=float)
     return float(((probs - _one_hot(results)) ** 2).sum(axis=1).mean())
+
+
+def calibration_table(
+    probs: np.ndarray, results: list[str] | np.ndarray, bins: int = 10
+) -> list[tuple[float, float, int]]:
+    """Reliability of every predicted probability (all three outcomes pooled).
+
+    Returns one (mean predicted, observed frequency, count) row per non-empty bin. A calibrated
+    forecast has the first two columns close together.
+    """
+    predicted = np.asarray(probs, dtype=float).ravel()
+    observed = _one_hot(results).ravel()
+    which = np.minimum((predicted * bins).astype(int), bins - 1)
+    return [
+        (
+            float(predicted[which == b].mean()),
+            float(observed[which == b].mean()),
+            int((which == b).sum()),
+        )
+        for b in range(bins)
+        if (which == b).any()
+    ]
