@@ -10,7 +10,7 @@ import pandas as pd
 
 from subspot_ml.data.teams import canonical_team
 
-BASE_URL = "https://www.football-data.co.uk/mmz4281"
+BASE_URL = "https://football-data.co.uk/mmz4281"
 
 # Pinnacle closing odds: the sharpest public benchmark for a forecast.
 _CLOSING_COLUMNS = {"PSCH": "close_home", "PSCD": "close_draw", "PSCA": "close_away"}
