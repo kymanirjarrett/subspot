@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(SUBSPOT_BUILD_TESTS "Build unit tests" ON)
 option(SUBSPOT_BUILD_PYTHON "Build pybind11 module for the ML pipeline" OFF)
 option(SUBSPOT_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+option(SUBSPOT_BUILD_BENCHMARKS "Build Google Benchmark targets" OFF)
 
 find_package(Threads REQUIRED)
 
@@ -47,6 +48,21 @@ if(SUBSPOT_BUILD_TESTS)
   target_link_libraries(subspot_tests PRIVATE subspot::engine GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(subspot_tests)
+endif()
+
+if(SUBSPOT_BUILD_BENCHMARKS)
+  include(FetchContent)
+  FetchContent_Declare(
+    benchmark
+    GIT_REPOSITORY https://github.com/google/benchmark.git
+    GIT_TAG v1.10.0
+    GIT_SHALLOW TRUE)
+  set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+  set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(benchmark)
+
+  add_executable(subspot_bench bench/bench_season.cpp)
+  target_link_libraries(subspot_bench PRIVATE subspot::engine benchmark::benchmark_main)
 endif()
 
 if(SUBSPOT_BUILD_PYTHON)

@@ -28,6 +28,7 @@ jobs:
           -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
           -DCMAKE_BUILD_TYPE=${{ matrix.build == 'Sanitize' && 'Debug' || 'Release' }}
           -DSUBSPOT_SANITIZE=${{ matrix.build == 'Sanitize' && 'ON' || 'OFF' }}
+          -DSUBSPOT_BUILD_BENCHMARKS=${{ matrix.build == 'Release' && 'ON' || 'OFF' }}
 
       - name: Build
         run: cmake --build engine/build -j
