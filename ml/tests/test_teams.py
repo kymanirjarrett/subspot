@@ -10,6 +10,7 @@ from subspot_ml.data.teams import UnknownTeamError, canonical_team, unmapped
         ("Manchester United", "man_united"),  # Understat
         ("Nott'm Forest", "nottm_forest"),
         ("Wolverhampton Wanderers", "wolves"),
+        ("West Brom", "west_brom"),  # 2020-21, missing until the backtest loaded it
         ("  tottenham ", "tottenham"),  # whitespace and case are normalized
     ],
 )
