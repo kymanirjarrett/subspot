@@ -37,9 +37,9 @@ struct SimulationResult {
   int max_goals;
 };
 
-// Monte Carlo simulation, minute by minute. Deterministic for a given seed and thread count.
-// Today the scoring rate is constant across the match; game-state effects (a leading side
-// sitting deeper) will hook into the per-minute rate later.
+// Monte Carlo simulation. Deterministic for a given seed and thread count, on any compiler.
+// The scoring rate is constant across the match, so each side's goals are one Poisson draw;
+// game-state effects (a leading side sitting deeper) will need per-period draws again.
 SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig& config);
 
 // Closed-form answer for independent Poisson goals. The simulator must converge to this

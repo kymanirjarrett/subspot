@@ -12,7 +12,7 @@ option(SUBSPOT_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
 
 find_package(Threads REQUIRED)
 
-add_library(subspot_engine src/match_sim.cpp)
+add_library(subspot_engine src/match_sim.cpp src/random.cpp)
 add_library(subspot::engine ALIAS subspot_engine)
 target_include_directories(subspot_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(subspot_engine PUBLIC Threads::Threads)
@@ -43,7 +43,7 @@ if(SUBSPOT_BUILD_TESTS)
   FetchContent_MakeAvailable(googletest)
 
   enable_testing()
-  add_executable(subspot_tests tests/test_match_sim.cpp)
+  add_executable(subspot_tests tests/test_match_sim.cpp tests/test_random.cpp)
   target_link_libraries(subspot_tests PRIVATE subspot::engine GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(subspot_tests)
