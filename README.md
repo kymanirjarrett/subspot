@@ -12,8 +12,9 @@ the results are published in-app.
 [![ML](https://github.com/kymanirjarrett/subspot/actions/workflows/ml.yml/badge.svg)](https://github.com/kymanirjarrett/subspot/actions/workflows/ml.yml)
 [![iOS](https://github.com/kymanirjarrett/subspot/actions/workflows/ios.yml/badge.svg)](https://github.com/kymanirjarrett/subspot/actions/workflows/ios.yml)
 
-> 🚧 **Status:** early development. The C++ simulation engine and the Poisson baseline are
-> working and tested; the PyTorch model and the iOS app are next. See the [roadmap](#roadmap).
+> 🚧 **Status:** early development. The C++ match and season simulators, the Poisson and
+> Dixon-Coles models, and the walk-forward backtest are working and tested; the PyTorch model and
+> the iOS app are next. See the [roadmap](#roadmap) and the [backtest results](#backtest-results).
 
 ## How it works
 
@@ -86,12 +87,63 @@ cmake --build engine/build-bench -j
 engine/build-bench/subspot_bench --benchmark_repetitions=3 --benchmark_report_aggregates_only=true
 ```
 
+## Backtest results
+
+Walk-forward evaluation on Premier League seasons from football-data.co.uk. Before each matchweek,
+every model is refitted only on matches played before that week, then forecasts it. Lower is better
+for both log loss and Brier score. The closing odds are Pinnacle's, with the bookmaker margin
+removed: the sharpest public forecast, and the bar the models are trying to reach.
+
+<!-- backtest:start -->
+| Season | Matches | Log loss: Poisson | Log loss: Dixon-Coles | Log loss: Closing odds | Brier: Poisson | Brier: Dixon-Coles | Brier: Closing odds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2021-22 | 379 | 0.9664 | 0.9671 | 0.9355 | 0.5708 | 0.5712 | 0.5535 |
+| 2022-23 | 378 | 1.0299 | 1.0126 | 0.9622 | 0.6101 | 0.5996 | 0.5713 |
+| 2023-24 | 378 | 0.9346 | 0.9352 | 0.9015 | 0.5506 | 0.5506 | 0.5272 |
+| 2024-25 | 379 | 0.9911 | 0.9792 | 0.9681 | 0.5940 | 0.5864 | 0.5763 |
+| 2025-26 | 208 | 1.0532 | 1.0505 | 0.9865 | 0.6060 | 0.6059 | 0.5905 |
+| **All** | 1722 | 0.9893 | 0.9828 | 0.9472 | 0.5844 | 0.5805 | 0.5611 |
+
+Dixon-Coles time decay xi = 0.003 per day, chosen on 2020-21. 178 test matches are left out because Pinnacle closing odds are missing or a team had no matches in the training window.
+
+Calibration (all three outcomes pooled, 10 bins):
+
+| Forecast | Mean predicted | Observed | Count |
+| --- | ---: | ---: | ---: |
+| Dixon-Coles | 0.062 | 0.104 | 309 |
+| Dixon-Coles | 0.158 | 0.178 | 903 |
+| Dixon-Coles | 0.249 | 0.251 | 1699 |
+| Dixon-Coles | 0.345 | 0.345 | 742 |
+| Dixon-Coles | 0.449 | 0.430 | 526 |
+| Dixon-Coles | 0.546 | 0.574 | 371 |
+| Dixon-Coles | 0.647 | 0.597 | 315 |
+| Dixon-Coles | 0.747 | 0.661 | 186 |
+| Dixon-Coles | 0.844 | 0.853 | 95 |
+| Dixon-Coles | 0.932 | 0.800 | 20 |
+| Closing odds | 0.072 | 0.050 | 220 |
+| Closing odds | 0.158 | 0.155 | 899 |
+| Closing odds | 0.255 | 0.253 | 1860 |
+| Closing odds | 0.343 | 0.332 | 711 |
+| Closing odds | 0.447 | 0.463 | 521 |
+| Closing odds | 0.552 | 0.568 | 414 |
+| Closing odds | 0.647 | 0.632 | 269 |
+| Closing odds | 0.744 | 0.766 | 188 |
+| Closing odds | 0.836 | 0.887 | 80 |
+| Closing odds | 0.906 | 1.000 | 4 |
+<!-- backtest:end -->
+
+Rebuild this section (downloads the CSVs into `ml/data/raw/` on first run):
+
+```bash
+python -m subspot_ml.backtest
+```
+
 ## Roadmap
 
 - [x] C++ Monte Carlo engine, tested against closed-form Poisson
 - [x] Team name canonicalization across data sources
 - [x] Poisson attack/defence baseline with log loss and Brier score
-- [ ] **Phase 1:** Dixon-Coles baseline and walk-forward backtest vs Pinnacle closing odds
+- [x] **Phase 1:** Dixon-Coles baseline and walk-forward backtest vs Pinnacle closing odds
 - [ ] **Phase 2:** Game-state effects in the engine (trailing teams push, leading teams sit deeper)
 - [ ] **Phase 3:** PyTorch model with learned team embeddings that beats the baseline
 - [ ] **Phase 4:** iOS app with Core ML, on-device simulation, season simulator, TestFlight
