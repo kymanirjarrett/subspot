@@ -36,7 +36,7 @@ code that was evaluated.
 
 | Path | What lives there | Stack |
 | --- | --- | --- |
-| [`engine/`](engine) | Match simulation engine and its tests | C++20, CMake, GoogleTest, pybind11 |
+| [`engine/`](engine) | Match and season simulation engine, tests and benchmarks | C++20, CMake, GoogleTest, Google Benchmark, pybind11 |
 | [`ml/`](ml) | Data loading, team canonicalization, models, evaluation | Python, pandas, SciPy, PyTorch (soon) |
 | [`ios/`](ios) | `SubspotKit` domain package, then the SwiftUI app | Swift, SwiftUI, Core ML |
 | [`infra/`](infra) | AWS resources as code | CloudFormation |
@@ -60,6 +60,30 @@ cd ios/SubspotKit && swift test
 
 # Git hooks (formatting, linting, secret detection)
 pip install pre-commit && pre-commit install
+```
+
+## Engine benchmarks
+
+Seasons simulated per second for a full 20-team, 380-fixture Premier League season, from
+[`engine/bench/bench_season.cpp`](engine/bench/bench_season.cpp). Each call simulates 10,000
+seasons; the figures are the median of three repetitions, timed on the wall clock.
+
+| Threads | Time per 10,000 seasons | Seasons per second |
+| ---: | ---: | ---: |
+| 1 | 158 ms | 63,400 |
+| 2 | 81 ms | 122,800 |
+| 4 | 43 ms | 233,500 |
+| 8 | 31 ms | 327,600 |
+
+Machine: Apple M4 (4 performance and 6 efficiency cores), Apple clang 21, Release build. Scaling
+is close to linear up to 4 threads. Past that, the extra threads land on the slower efficiency
+cores, so 8 threads gives about 1.4x the throughput of 4 rather than 2x.
+
+```bash
+cmake -S engine -B engine/build-bench -DCMAKE_BUILD_TYPE=Release \
+  -DSUBSPOT_BUILD_TESTS=OFF -DSUBSPOT_BUILD_BENCHMARKS=ON
+cmake --build engine/build-bench -j
+engine/build-bench/subspot_bench --benchmark_repetitions=3 --benchmark_report_aggregates_only=true
 ```
 
 ## Roadmap
