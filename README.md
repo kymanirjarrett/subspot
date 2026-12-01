@@ -20,8 +20,8 @@ the results are published in-app.
 
 ```mermaid
 flowchart LR
-    A[football-data.co.uk<br/>Understat] -->|Lambda, weekly| B[(S3 raw)]
-    B --> C[Glue + Athena<br/>point-in-time features]
+    A[football-data.co.uk] -->|download| B[(ml/data/raw<br/>local CSV cache)]
+    B --> C[Walk-forward refits<br/>only matches before each week]
     C --> D[PyTorch model<br/>expected goals per side]
     D --> E[C++ Monte Carlo engine]
     E --> F[Backtests vs<br/>Pinnacle closing odds]
@@ -188,7 +188,6 @@ python -m subspot_ml.export_coreml
 - [ ] **Phase 2:** Game-state effects in the engine (trailing teams push, leading teams sit deeper)
 - [x] **Phase 3:** PyTorch model with learned team embeddings, walk-forward evaluated against Dixon-Coles
 - [ ] **Phase 4:** iOS app with Core ML, on-device simulation, season simulator, TestFlight
-- [ ] AWS pipeline: Lambda ingestion, Glue/Athena features, Step Functions weekly retrain
 
 ## Data
 
