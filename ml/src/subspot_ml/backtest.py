@@ -41,8 +41,6 @@ XI_GRID = (0.0, 0.001, 0.002, 0.003, 0.005)
 # Poisson fit on five years would be judged on stale ratings rather than on the model.
 TRAIN_WINDOW = pd.Timedelta(days=730)
 OUTCOME_COLUMNS = ("H", "D", "A")
-README_START = "<!-- backtest:start -->"
-README_END = "<!-- backtest:end -->"
 
 
 class Model(Protocol):
@@ -170,12 +168,14 @@ def calibration_markdown(f: dict, names: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def write_readme(readme: Path, body: str) -> None:
+def write_readme(readme: Path, body: str, block: str = "backtest") -> None:
+    """Replace the text between ``<!-- {block}:start -->`` and ``<!-- {block}:end -->``."""
+    start, end = f"<!-- {block}:start -->", f"<!-- {block}:end -->"
     text = readme.read_text()
-    pattern = re.compile(re.escape(README_START) + ".*?" + re.escape(README_END), re.S)
+    pattern = re.compile(re.escape(start) + ".*?" + re.escape(end), re.S)
     if not pattern.search(text):
-        raise ValueError(f"{readme} has no {README_START} ... {README_END} block to replace")
-    readme.write_text(pattern.sub(lambda _: f"{README_START}\n{body}\n{README_END}", text))
+        raise ValueError(f"{readme} has no {start} ... {end} block to replace")
+    readme.write_text(pattern.sub(lambda _: f"{start}\n{body}\n{end}", text))
 
 
 def main(argv: list[str] | None = None) -> None:
