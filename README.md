@@ -166,6 +166,19 @@ pip install -e "ml[torch]"
 python -m subspot_ml.train
 ```
 
+### Core ML export
+
+The trained model converts to a Core ML program for the iOS app (`ml/artifacts/GoalRates.mlpackage`,
+gitignored), traced with `torch.jit.trace` and converted with coremltools in float32. It takes
+batches of `home` and `away` team indices and returns each side's expected goals; the team order
+ships in the model's metadata. A parity test checks the Core ML outputs against PyTorch to a
+relative tolerance of 1e-5. Core ML prediction only runs on macOS, so CI runs that test on a macOS
+runner.
+
+```bash
+python -m subspot_ml.export_coreml
+```
+
 ## Roadmap
 
 - [x] C++ Monte Carlo engine, tested against closed-form Poisson
