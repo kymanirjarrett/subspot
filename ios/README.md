@@ -1,22 +1,43 @@
 # iOS
 
-`SubspotKit/` is a Swift package holding the app's domain models and logic, kept separate from UI
-so it can be unit tested with `swift test` on CI without a simulator.
+| Path | What lives there |
+| --- | --- |
+| `Subspot.xcodeproj`, `Subspot/` | The SwiftUI app: upcoming fixtures and the season simulator |
+| `Subspot/Resources/` | `season.json` and `GoalRates.mlpackage`, written by `python -m subspot_ml.snapshot` |
+| `SubspotKit/` | Swift package with everything testable: the C++ engine bridge, the Core ML wrapper, the Poisson forecast and the view models |
+
+## How the pieces connect
+
+- **C++ engine:** the repository root's `Package.swift` builds `engine/` as the `SubspotEngine`
+  Swift package (a module map in `engine/include/` exposes the headers). `SubspotKit` imports it
+  through Swift's C++ interoperability, so the app runs the same season simulator that the C++
+  tests and benchmarks cover. Interop is enabled with `.interoperabilityMode(.Cxx)` in
+  `SubspotKit/Package.swift` and with the app's "C++ and Objective-C Interoperability" build
+  setting (`SWIFT_OBJC_INTEROP_MODE = objcxx`). The engine reports bad input by throwing C++
+  exceptions, which would terminate the app if they reached Swift, so `SeasonSimulator` validates
+  everything in Swift first.
+- **Core ML:** Xcode compiles the bundled `GoalRates.mlpackage` at build time. `CoreMLGoalRates`
+  maps team ids to the model's indices using the team list stored in its metadata.
+- **Screens:** the fixtures tab turns each upcoming match's expected goals into win, draw and loss
+  probabilities with the Poisson pmf; the season tab rates all remaining fixtures and runs 20,000
+  simulated seasons on device for title, top-four and relegation odds.
+
+## Running
 
 ```bash
-cd ios/SubspotKit
-swift test
+# Unit tests (macOS: they link the C++ engine and run the real Core ML model)
+cd ios/SubspotKit && swift test
+
+# Build the app for the simulator, or open ios/Subspot.xcodeproj in Xcode and press Run
+xcodebuild build -project ios/Subspot.xcodeproj -scheme Subspot \
+  -destination 'generic/platform=iOS Simulator'
+
+# Refresh the bundled table, fixtures and model (from the repository root)
+python -m subspot_ml.snapshot
 ```
-
-## Creating the app target (one-time, needs Xcode on a Mac)
-
-1. Xcode → File → New → Project → iOS App. Name it `Subspot`, interface SwiftUI, save it in `ios/`.
-2. File → Add Package Dependencies → Add Local → select `ios/SubspotKit`.
-3. Add `SubspotKit` to the app target's Frameworks, then `import SubspotKit` in views.
 
 ## Planned
 
-- Swift Charts for scoreline heatmaps and calibration plots
-- The C++ engine from `engine/` linked through Swift/C++ interoperability for on-device what-if simulation
-- Core ML model converted from the PyTorch model with `coremltools`
-- Live Activities for in-match probability updates
+- Scoreline heatmap with Swift Charts (#7)
+- In-match what-if simulation, once the engine models game state (#4, #8)
+- TestFlight distribution (needs a paid Apple Developer membership)
