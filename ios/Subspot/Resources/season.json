@@ -1,0 +1,1260 @@
+{
+  "asOf": "2026-11-29",
+  "season": "2026-27",
+  "table": [
+    {
+      "id": "arsenal",
+      "played": 12,
+      "points": 29,
+      "goalsFor": 19,
+      "goalsAgainst": 9,
+      "name": "Arsenal"
+    },
+    {
+      "id": "aston_villa",
+      "played": 12,
+      "points": 15,
+      "goalsFor": 16,
+      "goalsAgainst": 19,
+      "name": "Aston Villa"
+    },
+    {
+      "id": "bournemouth",
+      "played": 12,
+      "points": 21,
+      "goalsFor": 20,
+      "goalsAgainst": 15,
+      "name": "Bournemouth"
+    },
+    {
+      "id": "brentford",
+      "played": 12,
+      "points": 20,
+      "goalsFor": 24,
+      "goalsAgainst": 11,
+      "name": "Brentford"
+    },
+    {
+      "id": "brighton",
+      "played": 12,
+      "points": 22,
+      "goalsFor": 26,
+      "goalsAgainst": 10,
+      "name": "Brighton"
+    },
+    {
+      "id": "chelsea",
+      "played": 12,
+      "points": 16,
+      "goalsFor": 22,
+      "goalsAgainst": 23,
+      "name": "Chelsea"
+    },
+    {
+      "id": "coventry",
+      "played": 12,
+      "points": 12,
+      "goalsFor": 13,
+      "goalsAgainst": 24,
+      "name": "Coventry"
+    },
+    {
+      "id": "crystal_palace",
+      "played": 12,
+      "points": 7,
+      "goalsFor": 14,
+      "goalsAgainst": 30,
+      "name": "Crystal Palace"
+    },
+    {
+      "id": "everton",
+      "played": 12,
+      "points": 17,
+      "goalsFor": 13,
+      "goalsAgainst": 15,
+      "name": "Everton"
+    },
+    {
+      "id": "fulham",
+      "played": 12,
+      "points": 11,
+      "goalsFor": 12,
+      "goalsAgainst": 15,
+      "name": "Fulham"
+    },
+    {
+      "id": "hull",
+      "played": 12,
+      "points": 17,
+      "goalsFor": 16,
+      "goalsAgainst": 13,
+      "name": "Hull"
+    },
+    {
+      "id": "ipswich",
+      "played": 12,
+      "points": 12,
+      "goalsFor": 17,
+      "goalsAgainst": 24,
+      "name": "Ipswich"
+    },
+    {
+      "id": "leeds",
+      "played": 12,
+      "points": 20,
+      "goalsFor": 17,
+      "goalsAgainst": 9,
+      "name": "Leeds"
+    },
+    {
+      "id": "liverpool",
+      "played": 12,
+      "points": 22,
+      "goalsFor": 19,
+      "goalsAgainst": 11,
+      "name": "Liverpool"
+    },
+    {
+      "id": "man_city",
+      "played": 12,
+      "points": 23,
+      "goalsFor": 24,
+      "goalsAgainst": 16,
+      "name": "Man City"
+    },
+    {
+      "id": "man_united",
+      "played": 12,
+      "points": 8,
+      "goalsFor": 14,
+      "goalsAgainst": 27,
+      "name": "Man United"
+    },
+    {
+      "id": "newcastle",
+      "played": 12,
+      "points": 16,
+      "goalsFor": 16,
+      "goalsAgainst": 18,
+      "name": "Newcastle"
+    },
+    {
+      "id": "nottm_forest",
+      "played": 12,
+      "points": 12,
+      "goalsFor": 12,
+      "goalsAgainst": 17,
+      "name": "Nott'm Forest"
+    },
+    {
+      "id": "sunderland",
+      "played": 12,
+      "points": 9,
+      "goalsFor": 8,
+      "goalsAgainst": 19,
+      "name": "Sunderland"
+    },
+    {
+      "id": "tottenham",
+      "played": 12,
+      "points": 18,
+      "goalsFor": 14,
+      "goalsAgainst": 11,
+      "name": "Tottenham"
+    }
+  ],
+  "remaining": [
+    {
+      "home": "arsenal",
+      "away": "aston_villa"
+    },
+    {
+      "home": "arsenal",
+      "away": "bournemouth"
+    },
+    {
+      "home": "arsenal",
+      "away": "brentford"
+    },
+    {
+      "home": "arsenal",
+      "away": "brighton"
+    },
+    {
+      "home": "arsenal",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "arsenal",
+      "away": "fulham"
+    },
+    {
+      "home": "arsenal",
+      "away": "ipswich"
+    },
+    {
+      "home": "arsenal",
+      "away": "liverpool"
+    },
+    {
+      "home": "arsenal",
+      "away": "man_united"
+    },
+    {
+      "home": "arsenal",
+      "away": "newcastle"
+    },
+    {
+      "home": "arsenal",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "arsenal",
+      "away": "sunderland"
+    },
+    {
+      "home": "arsenal",
+      "away": "tottenham"
+    },
+    {
+      "home": "aston_villa",
+      "away": "bournemouth"
+    },
+    {
+      "home": "aston_villa",
+      "away": "brighton"
+    },
+    {
+      "home": "aston_villa",
+      "away": "chelsea"
+    },
+    {
+      "home": "aston_villa",
+      "away": "coventry"
+    },
+    {
+      "home": "aston_villa",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "aston_villa",
+      "away": "everton"
+    },
+    {
+      "home": "aston_villa",
+      "away": "hull"
+    },
+    {
+      "home": "aston_villa",
+      "away": "ipswich"
+    },
+    {
+      "home": "aston_villa",
+      "away": "leeds"
+    },
+    {
+      "home": "aston_villa",
+      "away": "liverpool"
+    },
+    {
+      "home": "aston_villa",
+      "away": "man_united"
+    },
+    {
+      "home": "aston_villa",
+      "away": "newcastle"
+    },
+    {
+      "home": "aston_villa",
+      "away": "tottenham"
+    },
+    {
+      "home": "bournemouth",
+      "away": "arsenal"
+    },
+    {
+      "home": "bournemouth",
+      "away": "aston_villa"
+    },
+    {
+      "home": "bournemouth",
+      "away": "brighton"
+    },
+    {
+      "home": "bournemouth",
+      "away": "chelsea"
+    },
+    {
+      "home": "bournemouth",
+      "away": "coventry"
+    },
+    {
+      "home": "bournemouth",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "bournemouth",
+      "away": "fulham"
+    },
+    {
+      "home": "bournemouth",
+      "away": "hull"
+    },
+    {
+      "home": "bournemouth",
+      "away": "ipswich"
+    },
+    {
+      "home": "bournemouth",
+      "away": "man_city"
+    },
+    {
+      "home": "bournemouth",
+      "away": "man_united"
+    },
+    {
+      "home": "bournemouth",
+      "away": "newcastle"
+    },
+    {
+      "home": "bournemouth",
+      "away": "tottenham"
+    },
+    {
+      "home": "brentford",
+      "away": "arsenal"
+    },
+    {
+      "home": "brentford",
+      "away": "aston_villa"
+    },
+    {
+      "home": "brentford",
+      "away": "bournemouth"
+    },
+    {
+      "home": "brentford",
+      "away": "brighton"
+    },
+    {
+      "home": "brentford",
+      "away": "coventry"
+    },
+    {
+      "home": "brentford",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "brentford",
+      "away": "fulham"
+    },
+    {
+      "home": "brentford",
+      "away": "hull"
+    },
+    {
+      "home": "brentford",
+      "away": "ipswich"
+    },
+    {
+      "home": "brentford",
+      "away": "leeds"
+    },
+    {
+      "home": "brentford",
+      "away": "man_city"
+    },
+    {
+      "home": "brentford",
+      "away": "man_united"
+    },
+    {
+      "home": "brentford",
+      "away": "newcastle"
+    },
+    {
+      "home": "brighton",
+      "away": "bournemouth"
+    },
+    {
+      "home": "brighton",
+      "away": "chelsea"
+    },
+    {
+      "home": "brighton",
+      "away": "coventry"
+    },
+    {
+      "home": "brighton",
+      "away": "everton"
+    },
+    {
+      "home": "brighton",
+      "away": "fulham"
+    },
+    {
+      "home": "brighton",
+      "away": "hull"
+    },
+    {
+      "home": "brighton",
+      "away": "ipswich"
+    },
+    {
+      "home": "brighton",
+      "away": "liverpool"
+    },
+    {
+      "home": "brighton",
+      "away": "man_city"
+    },
+    {
+      "home": "brighton",
+      "away": "man_united"
+    },
+    {
+      "home": "brighton",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "brighton",
+      "away": "sunderland"
+    },
+    {
+      "home": "brighton",
+      "away": "tottenham"
+    },
+    {
+      "home": "chelsea",
+      "away": "arsenal"
+    },
+    {
+      "home": "chelsea",
+      "away": "aston_villa"
+    },
+    {
+      "home": "chelsea",
+      "away": "brentford"
+    },
+    {
+      "home": "chelsea",
+      "away": "coventry"
+    },
+    {
+      "home": "chelsea",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "chelsea",
+      "away": "everton"
+    },
+    {
+      "home": "chelsea",
+      "away": "fulham"
+    },
+    {
+      "home": "chelsea",
+      "away": "ipswich"
+    },
+    {
+      "home": "chelsea",
+      "away": "liverpool"
+    },
+    {
+      "home": "chelsea",
+      "away": "man_city"
+    },
+    {
+      "home": "chelsea",
+      "away": "newcastle"
+    },
+    {
+      "home": "chelsea",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "chelsea",
+      "away": "sunderland"
+    },
+    {
+      "home": "coventry",
+      "away": "arsenal"
+    },
+    {
+      "home": "coventry",
+      "away": "aston_villa"
+    },
+    {
+      "home": "coventry",
+      "away": "bournemouth"
+    },
+    {
+      "home": "coventry",
+      "away": "brentford"
+    },
+    {
+      "home": "coventry",
+      "away": "chelsea"
+    },
+    {
+      "home": "coventry",
+      "away": "everton"
+    },
+    {
+      "home": "coventry",
+      "away": "ipswich"
+    },
+    {
+      "home": "coventry",
+      "away": "leeds"
+    },
+    {
+      "home": "coventry",
+      "away": "liverpool"
+    },
+    {
+      "home": "coventry",
+      "away": "man_city"
+    },
+    {
+      "home": "coventry",
+      "away": "man_united"
+    },
+    {
+      "home": "coventry",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "coventry",
+      "away": "tottenham"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "arsenal"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "aston_villa"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "bournemouth"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "brentford"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "brighton"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "chelsea"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "coventry"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "everton"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "fulham"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "leeds"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "man_united"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "sunderland"
+    },
+    {
+      "home": "crystal_palace",
+      "away": "tottenham"
+    },
+    {
+      "home": "everton",
+      "away": "arsenal"
+    },
+    {
+      "home": "everton",
+      "away": "aston_villa"
+    },
+    {
+      "home": "everton",
+      "away": "bournemouth"
+    },
+    {
+      "home": "everton",
+      "away": "brentford"
+    },
+    {
+      "home": "everton",
+      "away": "brighton"
+    },
+    {
+      "home": "everton",
+      "away": "fulham"
+    },
+    {
+      "home": "everton",
+      "away": "hull"
+    },
+    {
+      "home": "everton",
+      "away": "leeds"
+    },
+    {
+      "home": "everton",
+      "away": "man_city"
+    },
+    {
+      "home": "everton",
+      "away": "newcastle"
+    },
+    {
+      "home": "everton",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "everton",
+      "away": "sunderland"
+    },
+    {
+      "home": "everton",
+      "away": "tottenham"
+    },
+    {
+      "home": "fulham",
+      "away": "arsenal"
+    },
+    {
+      "home": "fulham",
+      "away": "aston_villa"
+    },
+    {
+      "home": "fulham",
+      "away": "brentford"
+    },
+    {
+      "home": "fulham",
+      "away": "brighton"
+    },
+    {
+      "home": "fulham",
+      "away": "coventry"
+    },
+    {
+      "home": "fulham",
+      "away": "everton"
+    },
+    {
+      "home": "fulham",
+      "away": "ipswich"
+    },
+    {
+      "home": "fulham",
+      "away": "leeds"
+    },
+    {
+      "home": "fulham",
+      "away": "liverpool"
+    },
+    {
+      "home": "fulham",
+      "away": "man_city"
+    },
+    {
+      "home": "fulham",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "fulham",
+      "away": "sunderland"
+    },
+    {
+      "home": "fulham",
+      "away": "tottenham"
+    },
+    {
+      "home": "hull",
+      "away": "arsenal"
+    },
+    {
+      "home": "hull",
+      "away": "bournemouth"
+    },
+    {
+      "home": "hull",
+      "away": "chelsea"
+    },
+    {
+      "home": "hull",
+      "away": "coventry"
+    },
+    {
+      "home": "hull",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "hull",
+      "away": "fulham"
+    },
+    {
+      "home": "hull",
+      "away": "leeds"
+    },
+    {
+      "home": "hull",
+      "away": "liverpool"
+    },
+    {
+      "home": "hull",
+      "away": "man_city"
+    },
+    {
+      "home": "hull",
+      "away": "newcastle"
+    },
+    {
+      "home": "hull",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "hull",
+      "away": "sunderland"
+    },
+    {
+      "home": "hull",
+      "away": "tottenham"
+    },
+    {
+      "home": "ipswich",
+      "away": "arsenal"
+    },
+    {
+      "home": "ipswich",
+      "away": "brentford"
+    },
+    {
+      "home": "ipswich",
+      "away": "brighton"
+    },
+    {
+      "home": "ipswich",
+      "away": "chelsea"
+    },
+    {
+      "home": "ipswich",
+      "away": "coventry"
+    },
+    {
+      "home": "ipswich",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "ipswich",
+      "away": "everton"
+    },
+    {
+      "home": "ipswich",
+      "away": "hull"
+    },
+    {
+      "home": "ipswich",
+      "away": "leeds"
+    },
+    {
+      "home": "ipswich",
+      "away": "man_city"
+    },
+    {
+      "home": "ipswich",
+      "away": "man_united"
+    },
+    {
+      "home": "ipswich",
+      "away": "newcastle"
+    },
+    {
+      "home": "ipswich",
+      "away": "tottenham"
+    },
+    {
+      "home": "leeds",
+      "away": "arsenal"
+    },
+    {
+      "home": "leeds",
+      "away": "aston_villa"
+    },
+    {
+      "home": "leeds",
+      "away": "bournemouth"
+    },
+    {
+      "home": "leeds",
+      "away": "brighton"
+    },
+    {
+      "home": "leeds",
+      "away": "chelsea"
+    },
+    {
+      "home": "leeds",
+      "away": "everton"
+    },
+    {
+      "home": "leeds",
+      "away": "fulham"
+    },
+    {
+      "home": "leeds",
+      "away": "hull"
+    },
+    {
+      "home": "leeds",
+      "away": "ipswich"
+    },
+    {
+      "home": "leeds",
+      "away": "liverpool"
+    },
+    {
+      "home": "leeds",
+      "away": "man_city"
+    },
+    {
+      "home": "leeds",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "leeds",
+      "away": "sunderland"
+    },
+    {
+      "home": "liverpool",
+      "away": "aston_villa"
+    },
+    {
+      "home": "liverpool",
+      "away": "bournemouth"
+    },
+    {
+      "home": "liverpool",
+      "away": "brentford"
+    },
+    {
+      "home": "liverpool",
+      "away": "chelsea"
+    },
+    {
+      "home": "liverpool",
+      "away": "coventry"
+    },
+    {
+      "home": "liverpool",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "liverpool",
+      "away": "everton"
+    },
+    {
+      "home": "liverpool",
+      "away": "hull"
+    },
+    {
+      "home": "liverpool",
+      "away": "ipswich"
+    },
+    {
+      "home": "liverpool",
+      "away": "leeds"
+    },
+    {
+      "home": "liverpool",
+      "away": "newcastle"
+    },
+    {
+      "home": "liverpool",
+      "away": "sunderland"
+    },
+    {
+      "home": "liverpool",
+      "away": "tottenham"
+    },
+    {
+      "home": "man_city",
+      "away": "arsenal"
+    },
+    {
+      "home": "man_city",
+      "away": "aston_villa"
+    },
+    {
+      "home": "man_city",
+      "away": "brentford"
+    },
+    {
+      "home": "man_city",
+      "away": "chelsea"
+    },
+    {
+      "home": "man_city",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "man_city",
+      "away": "everton"
+    },
+    {
+      "home": "man_city",
+      "away": "hull"
+    },
+    {
+      "home": "man_city",
+      "away": "leeds"
+    },
+    {
+      "home": "man_city",
+      "away": "liverpool"
+    },
+    {
+      "home": "man_city",
+      "away": "man_united"
+    },
+    {
+      "home": "man_city",
+      "away": "newcastle"
+    },
+    {
+      "home": "man_city",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "man_city",
+      "away": "tottenham"
+    },
+    {
+      "home": "man_united",
+      "away": "arsenal"
+    },
+    {
+      "home": "man_united",
+      "away": "brighton"
+    },
+    {
+      "home": "man_united",
+      "away": "chelsea"
+    },
+    {
+      "home": "man_united",
+      "away": "coventry"
+    },
+    {
+      "home": "man_united",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "man_united",
+      "away": "everton"
+    },
+    {
+      "home": "man_united",
+      "away": "fulham"
+    },
+    {
+      "home": "man_united",
+      "away": "hull"
+    },
+    {
+      "home": "man_united",
+      "away": "leeds"
+    },
+    {
+      "home": "man_united",
+      "away": "liverpool"
+    },
+    {
+      "home": "man_united",
+      "away": "newcastle"
+    },
+    {
+      "home": "man_united",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "man_united",
+      "away": "sunderland"
+    },
+    {
+      "home": "newcastle",
+      "away": "brentford"
+    },
+    {
+      "home": "newcastle",
+      "away": "brighton"
+    },
+    {
+      "home": "newcastle",
+      "away": "chelsea"
+    },
+    {
+      "home": "newcastle",
+      "away": "coventry"
+    },
+    {
+      "home": "newcastle",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "newcastle",
+      "away": "fulham"
+    },
+    {
+      "home": "newcastle",
+      "away": "ipswich"
+    },
+    {
+      "home": "newcastle",
+      "away": "leeds"
+    },
+    {
+      "home": "newcastle",
+      "away": "man_city"
+    },
+    {
+      "home": "newcastle",
+      "away": "man_united"
+    },
+    {
+      "home": "newcastle",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "newcastle",
+      "away": "sunderland"
+    },
+    {
+      "home": "newcastle",
+      "away": "tottenham"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "aston_villa"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "bournemouth"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "brentford"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "brighton"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "everton"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "fulham"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "hull"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "ipswich"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "liverpool"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "man_united"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "newcastle"
+    },
+    {
+      "home": "nottm_forest",
+      "away": "sunderland"
+    },
+    {
+      "home": "sunderland",
+      "away": "aston_villa"
+    },
+    {
+      "home": "sunderland",
+      "away": "bournemouth"
+    },
+    {
+      "home": "sunderland",
+      "away": "brentford"
+    },
+    {
+      "home": "sunderland",
+      "away": "coventry"
+    },
+    {
+      "home": "sunderland",
+      "away": "crystal_palace"
+    },
+    {
+      "home": "sunderland",
+      "away": "everton"
+    },
+    {
+      "home": "sunderland",
+      "away": "hull"
+    },
+    {
+      "home": "sunderland",
+      "away": "ipswich"
+    },
+    {
+      "home": "sunderland",
+      "away": "liverpool"
+    },
+    {
+      "home": "sunderland",
+      "away": "man_city"
+    },
+    {
+      "home": "sunderland",
+      "away": "man_united"
+    },
+    {
+      "home": "sunderland",
+      "away": "newcastle"
+    },
+    {
+      "home": "sunderland",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "tottenham",
+      "away": "arsenal"
+    },
+    {
+      "home": "tottenham",
+      "away": "bournemouth"
+    },
+    {
+      "home": "tottenham",
+      "away": "brentford"
+    },
+    {
+      "home": "tottenham",
+      "away": "brighton"
+    },
+    {
+      "home": "tottenham",
+      "away": "chelsea"
+    },
+    {
+      "home": "tottenham",
+      "away": "fulham"
+    },
+    {
+      "home": "tottenham",
+      "away": "hull"
+    },
+    {
+      "home": "tottenham",
+      "away": "leeds"
+    },
+    {
+      "home": "tottenham",
+      "away": "liverpool"
+    },
+    {
+      "home": "tottenham",
+      "away": "man_city"
+    },
+    {
+      "home": "tottenham",
+      "away": "man_united"
+    },
+    {
+      "home": "tottenham",
+      "away": "nottm_forest"
+    },
+    {
+      "home": "tottenham",
+      "away": "sunderland"
+    }
+  ],
+  "upcoming": [
+    {
+      "kickoff": "2026-12-01T20:00:00",
+      "home": "coventry",
+      "away": "ipswich"
+    },
+    {
+      "kickoff": "2026-12-02T19:30:00",
+      "home": "chelsea",
+      "away": "crystal_palace"
+    },
+    {
+      "kickoff": "2026-12-02T19:30:00",
+      "home": "hull",
+      "away": "nottm_forest"
+    },
+    {
+      "kickoff": "2026-12-02T19:30:00",
+      "home": "liverpool",
+      "away": "sunderland"
+    },
+    {
+      "kickoff": "2026-12-02T19:30:00",
+      "home": "man_city",
+      "away": "leeds"
+    },
+    {
+      "kickoff": "2026-12-02T20:15:00",
+      "home": "aston_villa",
+      "away": "everton"
+    },
+    {
+      "kickoff": "2026-12-02T20:15:00",
+      "home": "bournemouth",
+      "away": "brighton"
+    },
+    {
+      "kickoff": "2026-12-02T20:15:00",
+      "home": "brentford",
+      "away": "arsenal"
+    },
+    {
+      "kickoff": "2026-12-02T20:15:00",
+      "home": "newcastle",
+      "away": "man_united"
+    },
+    {
+      "kickoff": "2026-12-03T20:00:00",
+      "home": "tottenham",
+      "away": "fulham"
+    }
+  ]
+}
