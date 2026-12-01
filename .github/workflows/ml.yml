@@ -23,7 +23,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: ml/pyproject.toml
-      - run: pip install -e ".[dev]"
+      # CPU-only torch wheel: the default Linux wheel bundles CUDA and is several GB.
+      - run: pip install -e ".[dev,torch]" --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Lint
         run: |
           ruff check .

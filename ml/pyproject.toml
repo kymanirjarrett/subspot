@@ -15,8 +15,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
-# Pulled in once the PyTorch model lands (phase 3), kept out of CI until then.
-torch = ["torch>=2.4", "coremltools>=8"]
+# The PyTorch model (phase 3) and its Core ML export. CI installs the CPU-only torch wheel.
+# coremltools 9.0 is tested against torch up to 2.7; newer torch warns and may not convert.
+torch = ["torch>=2.4,<2.8", "coremltools>=9"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/subspot_ml"]
