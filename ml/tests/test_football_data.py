@@ -34,5 +34,6 @@ def test_implied_probabilities_remove_margin() -> None:
 
 def test_season_url() -> None:
     assert season_url("2425").endswith("/mmz4281/2425/E0.csv")
+    assert season_url("2425").startswith("https://football-data.co.uk/")
     with pytest.raises(ValueError):
         season_url("2024-25")
