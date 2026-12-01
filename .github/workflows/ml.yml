@@ -31,3 +31,22 @@ jobs:
           ruff format --check .
       - name: Test
         run: pytest --cov=subspot_ml --cov-report=term-missing
+
+  coreml-parity:
+    name: Core ML parity (macOS)
+    # coremltools can convert anywhere, but predict() calls the Core ML framework, which only
+    # exists on macOS. The Linux job skips these tests; this one runs them.
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ml/pyproject.toml
+      - run: pip install -e ".[dev,torch]"
+      - name: Parity test
+        run: pytest tests/test_coreml.py -v
