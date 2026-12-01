@@ -1,0 +1,53 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+#include "subspot/match_sim.hpp"
+
+namespace subspot {
+
+// One row of the current league table.
+struct TeamStanding {
+  int points;
+  int goals_for;
+  int goals_against;
+};
+
+// A match still to be played. Teams are indices into the table passed to simulate_season.
+struct Fixture {
+  std::size_t home;
+  std::size_t away;
+  MatchRates rates;
+};
+
+struct SeasonConfig {
+  std::size_t num_simulations = 10'000;
+  std::size_t num_threads = 1;
+  std::uint64_t seed = 42;
+  std::size_t top_spots = 4;
+  std::size_t relegation_spots = 3;
+};
+
+struct SeasonResult {
+  std::size_t num_teams;
+  int max_points;
+  // position_probs[team * num_teams + pos] = P(team finishes in pos), pos 0 = champions.
+  std::vector<double> position_probs;
+  // points_probs[team * (max_points + 1) + p] = P(team ends on p points).
+  std::vector<double> points_probs;
+  std::vector<double> mean_points;
+  std::vector<double> title;
+  std::vector<double> top;
+  std::vector<double> relegation;
+};
+
+// Plays every remaining fixture num_simulations times and ranks each final table by points,
+// then goal difference, then goals scored. Deterministic for a given seed and thread count.
+// shortcut: remaining ties are broken at random rather than by head-to-head record, which only
+// matters for exact ties on all three; add head-to-head if those odds ever need to be exact.
+SeasonResult simulate_season(const std::vector<TeamStanding>& table,
+                             const std::vector<Fixture>& fixtures, const SeasonConfig& config);
+
+}  // namespace subspot
