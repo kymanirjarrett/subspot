@@ -1,0 +1,63 @@
+import XCTest
+@testable import SubspotKit
+
+private func standing(_ id: String, points: Int = 0, goalsFor: Int = 0, goalsAgainst: Int = 0)
+    -> SeasonSnapshot.Standing {
+    SeasonSnapshot.Standing(id: id, name: id.uppercased(), played: 0, points: points,
+                            goalsFor: goalsFor, goalsAgainst: goalsAgainst)
+}
+
+final class SeasonSimulatorTests: XCTestCase {
+    private let level = ["a", "b", "c", "d"].map { standing($0) }
+
+    // A and B level on everything with one match left, C and D far behind with nothing to play:
+    // A finishes first on a home win, or on a draw half the time (seeded coin-flip tiebreak).
+    // This crosses the bridge twice: C++ simulation vs the Swift Poisson calculation.
+    func testTwoHorseRaceMatchesHandComputedAnswer() throws {
+        let rates = GoalRates(home: 1.4, away: 1.1)
+        let table = [standing("a", points: 50), standing("b", points: 50), standing("c"), standing("d")]
+        let odds = try SeasonSimulator.simulate(
+            table: table, fixtures: [RatedFixture(home: "a", away: "b", rates: rates)],
+            simulations: 100_000, threads: 4
+        )
+        let exact = try MatchForecast.poisson(homeTeam: "a", awayTeam: "b", rates: rates)
+        XCTAssertEqual(odds[0].title, exact.homeWin + exact.draw / 2, accuracy: 0.006)
+        XCTAssertEqual(odds[0].meanPoints, 50 + 3 * exact.homeWin + exact.draw, accuracy: 0.02)
+        XCTAssertEqual(odds[3].relegation, 1.0)  // relegation is the bottom three of four
+    }
+
+    func testProbabilitiesAreConsistent() throws {
+        let fixtures = [("a", "b"), ("c", "d"), ("b", "c"), ("d", "a")].map {
+            RatedFixture(home: $0.0, away: $0.1, rates: GoalRates(home: 1.5, away: 1.1))
+        }
+        let odds = try SeasonSimulator.simulate(table: level, fixtures: fixtures, simulations: 20_000)
+        XCTAssertEqual(odds.map(\.title).reduce(0, +), 1.0, accuracy: 1e-9)
+        XCTAssertEqual(odds.map(\.topFour).reduce(0, +), 4.0, accuracy: 1e-9)
+        for team in odds {
+            XCTAssertEqual(team.positions.reduce(0, +), 1.0, accuracy: 1e-9)
+            XCTAssertEqual(team.title, team.positions[0], accuracy: 1e-12)
+        }
+    }
+
+    func testSameSeedIsDeterministic() throws {
+        let fixtures = [RatedFixture(home: "a", away: "b", rates: GoalRates(home: 1.2, away: 1.0))]
+        let first = try SeasonSimulator.simulate(table: level, fixtures: fixtures, simulations: 5_000, seed: 7)
+        let second = try SeasonSimulator.simulate(table: level, fixtures: fixtures, simulations: 5_000, seed: 7)
+        XCTAssertEqual(first, second)
+    }
+
+    func testInvalidInputThrowsInSwiftInsteadOfReachingCxx() {
+        let ok = GoalRates(home: 1, away: 1)
+        XCTAssertThrowsError(try SeasonSimulator.simulate(
+            table: level, fixtures: [RatedFixture(home: "a", away: "zz", rates: ok)]
+        )) { XCTAssertEqual($0 as? SeasonSimulatorError, .unknownTeam("zz")) }
+        XCTAssertThrowsError(try SeasonSimulator.simulate(
+            table: level, fixtures: [RatedFixture(home: "a", away: "a", rates: ok)]
+        )) { XCTAssertEqual($0 as? SeasonSimulatorError, .teamPlaysItself("a")) }
+        XCTAssertThrowsError(try SeasonSimulator.simulate(
+            table: level, fixtures: [RatedFixture(home: "a", away: "b", rates: GoalRates(home: 0, away: 1))]
+        ))
+        XCTAssertThrowsError(try SeasonSimulator.simulate(table: Array(level.prefix(3)), fixtures: []))
+        XCTAssertThrowsError(try SeasonSimulator.simulate(table: level, fixtures: [], simulations: 0))
+    }
+}
