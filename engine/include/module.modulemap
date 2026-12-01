@@ -1,0 +1,7 @@
+// Clang module for Swift's C++ interoperability (used by the Swift package, ignored by CMake).
+module SubspotEngine {
+  header "subspot/match_sim.hpp"
+  header "subspot/season_sim.hpp"
+  requires cplusplus
+  export *
+}

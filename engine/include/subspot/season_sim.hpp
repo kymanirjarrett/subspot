@@ -43,6 +43,10 @@ struct SeasonResult {
   std::vector<double> relegation;
 };
 
+// Named vector types: Swift can only use a C++ template instantiation that has a name.
+using Table = std::vector<TeamStanding>;
+using Fixtures = std::vector<Fixture>;
+
 // Plays every remaining fixture num_simulations times and ranks each final table by points,
 // then goal difference, then goals scored. Deterministic for a given seed and thread count.
 // shortcut: remaining ties are broken at random rather than by head-to-head record, which only

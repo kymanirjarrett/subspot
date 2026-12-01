@@ -1,0 +1,77 @@
+import XCTest
+@testable import SubspotKit
+
+/// Gives the home side a fixed edge, so tests know the answer without a Core ML model.
+private struct StubRates: GoalRateProviding {
+    func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {
+        pairings.map { $0.home == "a" ? GoalRates(home: 2.5, away: 0.5) : GoalRates(home: 1.3, away: 1.1) }
+    }
+}
+
+private struct FailingRates: GoalRateProviding {
+    func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {
+        throw GoalRateError.unknownTeam("x")
+    }
+}
+
+private let json = """
+{
+  "asOf": "2026-11-29", "season": "2026-27",
+  "table": [
+    {"id": "a", "name": "Alpha", "played": 2, "points": 6, "goalsFor": 4, "goalsAgainst": 1},
+    {"id": "b", "name": "Bravo", "played": 2, "points": 3, "goalsFor": 2, "goalsAgainst": 2},
+    {"id": "c", "name": "Charlie", "played": 2, "points": 1, "goalsFor": 1, "goalsAgainst": 2},
+    {"id": "d", "name": "Delta", "played": 2, "points": 1, "goalsFor": 1, "goalsAgainst": 3}
+  ],
+  "remaining": [{"home": "a", "away": "b"}, {"home": "c", "away": "d"}, {"home": "b", "away": "a"}],
+  "upcoming": [
+    {"kickoff": "2026-12-02T19:30:00", "home": "c", "away": "d"},
+    {"kickoff": "2026-12-01T20:00:00", "home": "a", "away": "b"}
+  ]
+}
+"""
+
+@MainActor
+final class ViewModelTests: XCTestCase {
+    private func snapshot() throws -> SeasonSnapshot {
+        try SeasonSnapshot.decode(from: Data(json.utf8))
+    }
+
+    func testFixturesAreForecastInKickoffOrderWithDisplayNames() throws {
+        let vm = FixturesViewModel(snapshot: try snapshot(), model: StubRates())
+        vm.load()
+        XCTAssertNil(vm.errorMessage)
+        XCTAssertEqual(vm.fixtures.map(\.homeName), ["Alpha", "Charlie"])
+        let favourite = vm.fixtures[0].forecast
+        XCTAssertEqual(favourite.homeWin + favourite.draw + favourite.awayWin, 1.0, accuracy: 1e-9)
+        XCTAssertEqual(favourite.mostLikely, .homeWin)
+    }
+
+    func testFixturesReportModelFailure() throws {
+        let vm = FixturesViewModel(snapshot: try snapshot(), model: FailingRates())
+        vm.load()
+        XCTAssertTrue(vm.fixtures.isEmpty)
+        XCTAssertNotNil(vm.errorMessage)
+    }
+
+    func testSeasonRowsAreSortedAndOddsAreConsistent() async throws {
+        let vm = SeasonViewModel(snapshot: try snapshot(), model: StubRates(), simulations: 5_000)
+        await vm.run()
+        XCTAssertNil(vm.errorMessage)
+        XCTAssertFalse(vm.isRunning)
+        XCTAssertEqual(vm.rows.count, 4)
+        XCTAssertEqual(vm.rows.first?.name, "Alpha")
+        let means = vm.rows.map(\.odds.meanPoints)
+        XCTAssertEqual(means, means.sorted(by: >))
+        XCTAssertEqual(vm.rows.map(\.odds.title).reduce(0, +), 1.0, accuracy: 1e-9)
+    }
+
+    func testBundledSnapshotDecodes() throws {
+        let url = GoalRateModelTests.packageURL.deletingLastPathComponent()
+            .appendingPathComponent("season.json")
+        let real = try SeasonSnapshot.decode(from: Data(contentsOf: url))
+        XCTAssertEqual(real.table.count, 20)
+        let played = real.table.map(\.played).reduce(0, +) / 2
+        XCTAssertEqual(played + real.remaining.count, 380)
+    }
+}

@@ -13,8 +13,9 @@ the results are published in-app.
 [![iOS](https://github.com/kymanirjarrett/subspot/actions/workflows/ios.yml/badge.svg)](https://github.com/kymanirjarrett/subspot/actions/workflows/ios.yml)
 
 > 🚧 **Status:** early development. The C++ match and season simulators, the Poisson,
-> Dixon-Coles and PyTorch models, and the walk-forward backtest are working and tested; the Core ML
-> export and the iOS app are next. See the [roadmap](#roadmap) and the [backtest results](#backtest-results).
+> Dixon-Coles and PyTorch models, the walk-forward backtest, the Core ML export and the iOS app
+> (upcoming fixtures and an on-device season simulator) are working and tested. Game-state effects
+> and TestFlight are next. See the [roadmap](#roadmap). See the [roadmap](#roadmap) and the [backtest results](#backtest-results).
 
 ## How it works
 
@@ -39,7 +40,7 @@ code that was evaluated.
 | --- | --- | --- |
 | [`engine/`](engine) | Match and season simulation engine, tests and benchmarks | C++20, CMake, GoogleTest, Google Benchmark, pybind11 |
 | [`ml/`](ml) | Data loading, team canonicalization, models, evaluation | Python, pandas, SciPy, PyTorch (soon) |
-| [`ios/`](ios) | `SubspotKit` domain package, then the SwiftUI app | Swift, SwiftUI, Core ML |
+| [`ios/`](ios) | SwiftUI app and the `SubspotKit` package (engine bridge, Core ML, view models) | Swift, SwiftUI, Core ML, Swift C++ interop |
 | [`docs/`](docs) | Architecture and design decisions | |
 
 ## Getting started
@@ -55,8 +56,9 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e "ml[dev]"
 pytest ml
 
-# Swift (macOS)
-cd ios/SubspotKit && swift test
+# Swift (macOS): engine bridge, Core ML and view model tests, then the app
+(cd ios/SubspotKit && swift test)
+xcodebuild build -project ios/Subspot.xcodeproj -scheme Subspot -destination 'generic/platform=iOS Simulator'
 
 # Git hooks (formatting, linting, secret detection)
 pip install pre-commit && pre-commit install
@@ -186,7 +188,8 @@ python -m subspot_ml.export_coreml
 - [x] **Phase 1:** Dixon-Coles baseline and walk-forward backtest vs Pinnacle closing odds
 - [ ] **Phase 2:** Game-state effects in the engine (trailing teams push, leading teams sit deeper)
 - [x] **Phase 3:** PyTorch model with learned team embeddings, walk-forward evaluated against Dixon-Coles
-- [ ] **Phase 4:** iOS app with Core ML, on-device simulation, season simulator, TestFlight
+- [x] **Phase 4:** iOS app with Core ML forecasts and the C++ season simulator on device
+- [ ] TestFlight distribution
 
 ## Data
 

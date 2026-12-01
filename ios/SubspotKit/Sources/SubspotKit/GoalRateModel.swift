@@ -1,0 +1,69 @@
+import CoreML
+import Foundation
+
+/// Anything that can turn pairings into expected goals. The view models depend on this, so tests
+/// can stub it without a Core ML model.
+public protocol GoalRateProviding: Sendable {
+    func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates]
+}
+
+public enum GoalRateError: Error, Equatable {
+    case missingTeamMetadata
+    case unknownTeam(String)
+    case invalidOutput
+}
+
+/// The PyTorch goal-rate model converted to Core ML (`python -m subspot_ml.export_coreml`).
+/// Inputs are int32 team indices; the team order travels in the model's metadata.
+public final class CoreMLGoalRates: GoalRateProviding, @unchecked Sendable {
+    /// The converted model accepts batches of 1 to 400 matches.
+    static let maxBatch = 400
+
+    // MLModel.prediction is thread-safe, and nothing here mutates after init.
+    private let model: MLModel
+    public let teams: [String]
+    private let index: [String: Int32]
+
+    /// Loads a compiled model (`.mlmodelc`). Xcode compiles a bundled `.mlpackage` at build time.
+    public init(compiledModelURL: URL) throws {
+        model = try MLModel(contentsOf: compiledModelURL)
+        let metadata = model.modelDescription.metadata[.creatorDefinedKey] as? [String: String]
+        guard let json = metadata?["teams"]?.data(using: .utf8),
+              let teams = try? JSONDecoder().decode([String].self, from: json) else {
+            throw GoalRateError.missingTeamMetadata
+        }
+        self.teams = teams
+        index = Dictionary(uniqueKeysWithValues: teams.enumerated().map { ($1, Int32($0)) })
+    }
+
+    public func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {
+        var result: [GoalRates] = []
+        result.reserveCapacity(pairings.count)
+        for start in stride(from: 0, to: pairings.count, by: Self.maxBatch) {
+            let batch = pairings[start..<min(start + Self.maxBatch, pairings.count)]
+            result += try predict(Array(batch))
+        }
+        return result
+    }
+
+    private func predict(_ batch: [(home: String, away: String)]) throws -> [GoalRates] {
+        let n = NSNumber(value: batch.count)
+        let home = try MLMultiArray(shape: [n], dataType: .int32)
+        let away = try MLMultiArray(shape: [n], dataType: .int32)
+        for (i, pairing) in batch.enumerated() {
+            guard let h = index[pairing.home] else { throw GoalRateError.unknownTeam(pairing.home) }
+            guard let a = index[pairing.away] else { throw GoalRateError.unknownTeam(pairing.away) }
+            home[i] = NSNumber(value: h)
+            away[i] = NSNumber(value: a)
+        }
+        let input = try MLDictionaryFeatureProvider(dictionary: ["home": home, "away": away])
+        guard let rates = try model.prediction(from: input).featureValue(for: "rates")?.multiArrayValue,
+              rates.count == batch.count * 2 else {
+            throw GoalRateError.invalidOutput
+        }
+        return (0..<batch.count).map {
+            GoalRates(home: rates[[$0, 0] as [NSNumber]].doubleValue,
+                      away: rates[[$0, 1] as [NSNumber]].doubleValue)
+        }
+    }
+}

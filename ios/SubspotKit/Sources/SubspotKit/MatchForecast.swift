@@ -60,7 +60,8 @@ public struct MatchForecast: Codable, Equatable, Sendable {
             throw ValidationError.probabilityOutOfRange(p)
         }
         let total = homeWin + draw + awayWin
-        if abs(total - 1.0) > Self.sumTolerance {
+        // Qualified: with C++ interop on, C++'s std abs is also visible and Swift 6.1 calls it ambiguous.
+        if Swift.abs(total - 1.0) > Self.sumTolerance {
             throw ValidationError.probabilitiesDoNotSumToOne(total)
         }
     }
