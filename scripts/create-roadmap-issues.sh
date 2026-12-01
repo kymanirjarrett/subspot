@@ -3,7 +3,7 @@
 # Requires the GitHub CLI (https://cli.github.com) and `gh auth login`.
 set -euo pipefail
 
-for label in engine ml ios infra; do
+for label in engine ml ios; do
   gh label create "$label" --force >/dev/null
 done
 
@@ -52,10 +52,5 @@ issue "Create SwiftUI app target and fixtures list screen" "ios" \
 issue "Link the C++ engine into the iOS app with Swift C++ interop" "ios" \
 "- [ ] Engine builds for iOS
 - [ ] On-device what-if: change score and minute, re-simulate"
-
-issue "Ingestion Lambda and Glue catalog via CloudFormation" "infra" \
-"- [ ] Scheduled Lambda lands football-data.co.uk files in the raw bucket
-- [ ] Glue table and Athena workgroup
-- [ ] AWS Budgets alarm"
 
 echo "Roadmap issues created."

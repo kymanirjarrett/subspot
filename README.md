@@ -40,7 +40,6 @@ code that was evaluated.
 | [`engine/`](engine) | Match and season simulation engine, tests and benchmarks | C++20, CMake, GoogleTest, Google Benchmark, pybind11 |
 | [`ml/`](ml) | Data loading, team canonicalization, models, evaluation | Python, pandas, SciPy, PyTorch (soon) |
 | [`ios/`](ios) | `SubspotKit` domain package, then the SwiftUI app | Swift, SwiftUI, Core ML |
-| [`infra/`](infra) | AWS resources as code | CloudFormation |
 | [`docs/`](docs) | Architecture and design decisions | |
 
 ## Getting started

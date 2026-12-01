@@ -6,7 +6,7 @@ body:
     id: area
     attributes:
       label: Area
-      options: [engine, ml, ios, infra, docs]
+      options: [engine, ml, ios, docs]
     validations:
       required: true
   - type: textarea
