@@ -44,11 +44,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pybind11
-      - name: Build and smoke test
+      - run: pip install pybind11 pytest
+      - name: Build
         run: |
           cmake -S engine -B engine/build-py -DSUBSPOT_BUILD_TESTS=OFF -DSUBSPOT_BUILD_PYTHON=ON \
             -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
           cmake --build engine/build-py -j
-          cd engine/build-py
-          python -c "import _engine as e; r = e.simulate_match(1.5, 1.2, 50000, 2); x = e.exact_poisson_outcomes(1.5, 1.2); assert abs(r.outcomes.home_win - x.home_win) < 0.01"
+      - name: Test
+        run: PYTHONPATH=engine/build-py pytest engine/tests/test_bindings.py
