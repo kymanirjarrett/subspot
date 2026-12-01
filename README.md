@@ -21,8 +21,8 @@ the results are published in-app.
 
 ```mermaid
 flowchart LR
-    A[football-data.co.uk<br/>Understat] -->|Lambda, weekly| B[(S3 raw)]
-    B --> C[Glue + Athena<br/>point-in-time features]
+    A[football-data.co.uk] -->|download| B[(ml/data/raw<br/>local CSV cache)]
+    B --> C[Walk-forward refits<br/>only matches before each week]
     C --> D[PyTorch model<br/>expected goals per side]
     D --> E[C++ Monte Carlo engine]
     E --> F[Backtests vs<br/>Pinnacle closing odds]
@@ -41,7 +41,6 @@ code that was evaluated.
 | [`engine/`](engine) | Match and season simulation engine, tests and benchmarks | C++20, CMake, GoogleTest, Google Benchmark, pybind11 |
 | [`ml/`](ml) | Data loading, team canonicalization, models, evaluation | Python, pandas, SciPy, PyTorch (soon) |
 | [`ios/`](ios) | SwiftUI app and the `SubspotKit` package (engine bridge, Core ML, view models) | Swift, SwiftUI, Core ML, Swift C++ interop |
-| [`infra/`](infra) | AWS resources as code | CloudFormation |
 | [`docs/`](docs) | Architecture and design decisions | |
 
 ## Getting started
@@ -191,7 +190,6 @@ python -m subspot_ml.export_coreml
 - [x] **Phase 3:** PyTorch model with learned team embeddings, walk-forward evaluated against Dixon-Coles
 - [x] **Phase 4:** iOS app with Core ML forecasts and the C++ season simulator on device
 - [ ] TestFlight distribution
-- [ ] AWS pipeline: Lambda ingestion, Glue/Athena features, Step Functions weekly retrain
 
 ## Data
 

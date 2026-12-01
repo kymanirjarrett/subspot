@@ -4,8 +4,8 @@
 
 | Component | Responsibility |
 | --- | --- |
-| Ingestion (Lambda) | Pull each matchweek's results, xG and odds into S3 as raw files |
-| Features (Glue + Athena) | Build point-in-time features: only what was knowable before kickoff |
+| Ingestion (Python) | Download season CSVs of results and closing odds from football-data.co.uk into a local cache (`ml/data/raw`) |
+| Walk-forward refits (Python) | Refit every model before each matchweek on matches played before it, so nothing after kickoff leaks in |
 | Model (PyTorch) | Predict each side's expected goals from team embeddings, form, rest and home advantage |
 | Engine (C++) | Turn expected goals into full distributions by simulating each match many times |
 | Evaluation (Python) | Walk-forward backtests scored with log loss and Brier score vs Pinnacle closing odds |
