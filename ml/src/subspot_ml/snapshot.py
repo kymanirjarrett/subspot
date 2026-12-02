@@ -25,6 +25,7 @@ import pandas as pd
 
 from subspot_ml.backtest import REPO_ROOT, TRAIN_WINDOW, load_seasons
 from subspot_ml.data.football_data import SITE, download, load_matches, season_url
+from subspot_ml.data.table import league_table
 from subspot_ml.data.teams import canonical_team
 from subspot_ml.export_coreml import to_coreml
 from subspot_ml.models.neural import NeuralGoals
@@ -35,22 +36,6 @@ FIXTURES_URL = f"{SITE}fixtures.csv"
 # Chosen on 2020-21 by `python -m subspot_ml.train` (see the README's PyTorch results).
 MODEL_SETTINGS = {"dim": 1, "l2": 10.0, "xi": 0.003}
 APP_RESOURCES = REPO_ROOT / "ios" / "Subspot" / "Resources"
-
-
-def league_table(played: pd.DataFrame, teams: list[str]) -> list[dict]:
-    """Points, goals and games played per team, from the season's results."""
-    rows = {t: {"id": t, "played": 0, "points": 0, "goalsFor": 0, "goalsAgainst": 0} for t in teams}
-    for m in played.itertuples():
-        for team, scored, conceded in (
-            (m.home, m.home_goals, m.away_goals),
-            (m.away, m.away_goals, m.home_goals),
-        ):
-            row = rows[team]
-            row["played"] += 1
-            row["goalsFor"] += int(scored)
-            row["goalsAgainst"] += int(conceded)
-            row["points"] += 3 if scored > conceded else 1 if scored == conceded else 0
-    return [rows[t] for t in teams]
 
 
 def remaining_fixtures(played: pd.DataFrame, teams: list[str]) -> list[dict]:

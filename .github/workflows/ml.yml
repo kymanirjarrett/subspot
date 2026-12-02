@@ -3,9 +3,9 @@ name: ML
 on:
   push:
     branches: [main]
-    paths: ["ml/**", ".github/workflows/ml.yml"]
+    paths: ["ml/**", "engine/**", ".github/workflows/ml.yml"]
   pull_request:
-    paths: ["ml/**", ".github/workflows/ml.yml"]
+    paths: ["ml/**", "engine/**", ".github/workflows/ml.yml"]
 
 permissions:
   contents: read
@@ -30,7 +30,17 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+      # The season backtest runs the C++ engine through its pybind11 module.
+      - name: Build the engine's Python module
+        working-directory: .
+        run: |
+          cmake -S engine -B engine/build-py -DSUBSPOT_BUILD_TESTS=OFF -DSUBSPOT_BUILD_PYTHON=ON \
+            -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+          cmake --build engine/build-py -j
       - name: Test
+        env:
+          PYTHONPATH: ${{ github.workspace }}/engine/build-py
+          SUBSPOT_REQUIRE_ENGINE: "1"
         run: pytest --cov=subspot_ml --cov-report=term-missing
 
   coreml-parity:
