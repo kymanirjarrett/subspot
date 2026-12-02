@@ -8,6 +8,13 @@
 
 namespace subspot {
 
+// Largest final points total simulate_season accepts (current points plus 3 per remaining match),
+// which bounds the points histogram and keeps every total far from int overflow.
+inline constexpr int kMaxSeasonPoints = 10'000;
+
+// Largest goals_for or goals_against accepted in a table row.
+inline constexpr int kMaxTableGoals = 1'000'000;
+
 // One row of the current league table.
 struct TeamStanding {
   int points;

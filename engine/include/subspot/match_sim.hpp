@@ -13,6 +13,13 @@ struct MatchRates {
   double away_xg;
 };
 
+// Accepted expected goals per side are in (0, kMaxExpectedGoals]. Real rates sit well under 10;
+// the cap keeps the Poisson sampler fast and rejects infinity and NaN.
+inline constexpr double kMaxExpectedGoals = 30.0;
+
+// Largest scoreline grid edge simulate_match accepts, so grid sizes cannot overflow.
+inline constexpr int kMaxGridGoals = 100;
+
 // Win / draw / loss probabilities from the home side's perspective.
 struct OutcomeProbabilities {
   double home_win;
@@ -24,7 +31,7 @@ struct SimulationConfig {
   std::size_t num_simulations = 10'000;
   std::size_t num_threads = 1;
   std::uint64_t seed = 42;
-  // Scorelines above this are folded into the last bucket of the grid.
+  // Scorelines above this are folded into the last bucket of the grid. Must be 1 to kMaxGridGoals.
   int max_goals = 10;
 };
 

@@ -1,12 +1,13 @@
 #include "subspot/season_sim.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <numeric>
 #include <random>
 #include <stdexcept>
-#include <thread>
 
 #include "subspot/random.hpp"
+#include "threads.hpp"
 
 namespace subspot {
 namespace {
@@ -16,8 +17,10 @@ struct Tally {
   std::vector<std::uint64_t> points;
 };
 
-void validate(const std::vector<TeamStanding>& table, const std::vector<Fixture>& fixtures,
-              const SeasonConfig& config) {
+// Checks the input and returns the highest total any team can reach: current points plus a win
+// in every remaining match.
+int validate(const std::vector<TeamStanding>& table, const std::vector<Fixture>& fixtures,
+             const SeasonConfig& config) {
   const std::size_t n = table.size();
   if (n == 0) {
     throw std::invalid_argument("table must contain at least one team");
@@ -33,23 +36,38 @@ void validate(const std::vector<TeamStanding>& table, const std::vector<Fixture>
     if (row.points < 0) {
       throw std::invalid_argument("points must not be negative");
     }
+    if (row.goals_for < 0 || row.goals_against < 0 || row.goals_for > kMaxTableGoals ||
+        row.goals_against > kMaxTableGoals) {
+      throw std::invalid_argument("goals must be between 0 and kMaxTableGoals");
+    }
+  }
+  // Each team's ceiling in 64 bits, so a huge points value cannot overflow before the check.
+  std::vector<std::int64_t> ceiling(n);
+  for (std::size_t t = 0; t < n; ++t) {
+    ceiling[t] = table[t].points;
   }
   for (const auto& f : fixtures) {
     if (f.home >= n || f.away >= n || f.home == f.away) {
       throw std::invalid_argument("fixture teams must be two different indices into the table");
     }
-    if (!(f.rates.home_xg > 0.0) || !(f.rates.away_xg > 0.0)) {
-      throw std::invalid_argument("expected goals must be positive");
+    const auto valid = [](double xg) { return xg > 0.0 && xg <= kMaxExpectedGoals; };
+    if (!valid(f.rates.home_xg) || !valid(f.rates.away_xg)) {
+      throw std::invalid_argument("expected goals must be in (0, kMaxExpectedGoals]");
     }
+    ceiling[f.home] += 3;
+    ceiling[f.away] += 3;
   }
+  const std::int64_t max_points = *std::max_element(ceiling.begin(), ceiling.end());
+  if (max_points > kMaxSeasonPoints) {
+    throw std::invalid_argument("points plus 3 per remaining match must not exceed the cap");
+  }
+  return static_cast<int>(max_points);
 }
 
 void run_batch(const std::vector<TeamStanding>& table, const std::vector<Fixture>& fixtures,
                std::size_t sims, std::uint64_t seed, int max_points, Tally& tally) {
   const std::size_t n = table.size();
   const auto width = static_cast<std::size_t>(max_points) + 1;
-  tally.positions.assign(n * n, 0);
-  tally.points.assign(n * width, 0);
 
   std::mt19937_64 rng(seed);
   std::vector<int> points(n);
@@ -102,36 +120,24 @@ void run_batch(const std::vector<TeamStanding>& table, const std::vector<Fixture
 
 SeasonResult simulate_season(const std::vector<TeamStanding>& table,
                              const std::vector<Fixture>& fixtures, const SeasonConfig& config) {
-  validate(table, fixtures, config);
+  const int max_points = validate(table, fixtures, config);
   const std::size_t n = table.size();
 
-  // Highest total any team can reach: current points plus a win in every remaining match.
-  std::vector<int> ceiling(n);
-  for (std::size_t t = 0; t < n; ++t) {
-    ceiling[t] = table[t].points;
-  }
-  for (const auto& f : fixtures) {
-    ceiling[f.home] += 3;
-    ceiling[f.away] += 3;
-  }
-  const int max_points = *std::max_element(ceiling.begin(), ceiling.end());
-
-  const std::size_t threads = std::max<std::size_t>(1, config.num_threads);
+  const auto width = static_cast<std::size_t>(max_points) + 1;
+  const std::size_t threads = thread_count(config.num_threads, config.num_simulations);
+  // Allocated here, not in the workers, so a bad_alloc propagates instead of calling terminate.
   std::vector<Tally> tallies(threads);
-  std::vector<std::thread> workers;
-  workers.reserve(threads);
+  for (auto& tally : tallies) {
+    tally.positions.assign(n * n, 0);
+    tally.points.assign(n * width, 0);
+  }
   const std::size_t base = config.num_simulations / threads;
   const std::size_t remainder = config.num_simulations % threads;
-  for (std::size_t t = 0; t < threads; ++t) {
+  run_on_threads(threads, [&](std::size_t t) {
     const std::size_t sims = base + (t < remainder ? 1 : 0);
-    workers.emplace_back(run_batch, std::cref(table), std::cref(fixtures), sims,
-                         split_mix(config.seed + t), max_points, std::ref(tallies[t]));
-  }
-  for (auto& worker : workers) {
-    worker.join();
-  }
+    run_batch(table, fixtures, sims, split_mix(config.seed + t), max_points, tallies[t]);
+  });
 
-  const auto width = static_cast<std::size_t>(max_points) + 1;
   const auto total = static_cast<double>(config.num_simulations);
   SeasonResult result;
   result.num_teams = n;

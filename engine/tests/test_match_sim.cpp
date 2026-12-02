@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -14,6 +15,8 @@ void PrintTo(const MatchRates& r, std::ostream* os) {
 }  // namespace subspot
 
 using subspot::exact_poisson_outcomes;
+using subspot::kMaxExpectedGoals;
+using subspot::kMaxGridGoals;
 using subspot::MatchRates;
 using subspot::simulate_match;
 using subspot::SimulationConfig;
@@ -89,4 +92,41 @@ TEST(SimulateMatch, ThreadCountDoesNotBiasResults) {
 TEST(SimulateMatch, RejectsNonPositiveRates) {
   EXPECT_THROW(simulate_match({0.0, 1.0}, SimulationConfig{}), std::invalid_argument);
   EXPECT_THROW(simulate_match({1.0, -0.5}, SimulationConfig{}), std::invalid_argument);
+}
+
+TEST(SimulateMatch, RejectsRatesThatAreNotFiniteOrTooLarge) {
+  const double inf = std::numeric_limits<double>::infinity();
+  EXPECT_THROW(simulate_match({inf, 1.0}, SimulationConfig{}), std::invalid_argument);
+  EXPECT_THROW(simulate_match({1.0, std::numeric_limits<double>::quiet_NaN()}, SimulationConfig{}),
+               std::invalid_argument);
+  EXPECT_THROW(simulate_match({kMaxExpectedGoals + 1, 1.0}, SimulationConfig{}),
+               std::invalid_argument);
+  EXPECT_THROW(exact_poisson_outcomes({inf, 1.0}), std::invalid_argument);
+}
+
+TEST(SimulateMatch, RejectsZeroSimulationsAndBadMaxGoals) {
+  SimulationConfig zero;
+  zero.num_simulations = 0;
+  EXPECT_THROW(simulate_match({1.0, 1.0}, zero), std::invalid_argument);
+  SimulationConfig c;
+  c.num_simulations = 100;
+  c.max_goals = 0;
+  EXPECT_THROW(simulate_match({1.0, 1.0}, c), std::invalid_argument);
+  // Used to overflow int in width * width (found with UBSan).
+  c.max_goals = 46341;
+  EXPECT_THROW(simulate_match({1.0, 1.0}, c), std::invalid_argument);
+  c.max_goals = 1;
+  EXPECT_NO_THROW(simulate_match({1.0, 1.0}, c));
+  c.max_goals = kMaxGridGoals;
+  EXPECT_NO_THROW(simulate_match({1.0, 1.0}, c));
+  EXPECT_THROW(exact_poisson_outcomes({1.0, 1.0}, -1), std::invalid_argument);
+}
+
+TEST(SimulateMatch, HugeThreadCountIsClamped) {
+  SimulationConfig c;
+  c.num_simulations = 10;
+  c.num_threads = 1'000'000'000;
+  const auto result = simulate_match({1.4, 1.1}, c);
+  EXPECT_NEAR(result.outcomes.home_win + result.outcomes.draw + result.outcomes.away_win, 1.0,
+              1e-12);
 }

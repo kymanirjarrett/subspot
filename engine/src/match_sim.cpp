@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
-#include <thread>
 
 #include "subspot/random.hpp"
+#include "threads.hpp"
 
 namespace subspot {
 namespace {
@@ -22,8 +22,11 @@ struct Tally {
 void run_batch(const MatchRates& rates, std::size_t n, std::uint64_t seed, int max_goals,
                Tally& tally) {
   std::mt19937_64 rng(seed);
-  const int width = max_goals + 1;
-  tally.grid.assign(static_cast<std::size_t>(width * width), 0);
+  const auto width = static_cast<std::size_t>(max_goals) + 1;
+  // Count in locals and write once: the tallies sit next to each other in one vector, so
+  // incrementing them in the loop would make threads fight over shared cache lines.
+  Tally local;
+  local.grid = std::move(tally.grid);
 
   for (std::size_t i = 0; i < n; ++i) {
     // A sum of independent Poissons is Poisson with the summed rate, so one draw per side is
@@ -31,18 +34,19 @@ void run_batch(const MatchRates& rates, std::size_t n, std::uint64_t seed, int m
     const int home = poisson_knuth(rates.home_xg, rng);
     const int away = poisson_knuth(rates.away_xg, rng);
     if (home > away) {
-      ++tally.home_wins;
+      ++local.home_wins;
     } else if (home == away) {
-      ++tally.draws;
+      ++local.draws;
     } else {
-      ++tally.away_wins;
+      ++local.away_wins;
     }
-    tally.home_goals += static_cast<std::uint64_t>(home);
-    tally.away_goals += static_cast<std::uint64_t>(away);
-    const int h = std::min(home, max_goals);
-    const int a = std::min(away, max_goals);
-    ++tally.grid[static_cast<std::size_t>(h * width + a)];
+    local.home_goals += static_cast<std::uint64_t>(home);
+    local.away_goals += static_cast<std::uint64_t>(away);
+    const auto h = static_cast<std::size_t>(std::min(home, max_goals));
+    const auto a = static_cast<std::size_t>(std::min(away, max_goals));
+    ++local.grid[h * width + a];
   }
+  tally = std::move(local);
 }
 
 double poisson_pmf(int k, double lambda) {
@@ -50,8 +54,9 @@ double poisson_pmf(int k, double lambda) {
 }
 
 void validate(const MatchRates& rates) {
-  if (!(rates.home_xg > 0.0) || !(rates.away_xg > 0.0)) {
-    throw std::invalid_argument("expected goals must be positive");
+  const auto valid = [](double xg) { return xg > 0.0 && xg <= kMaxExpectedGoals; };
+  if (!valid(rates.home_xg) || !valid(rates.away_xg)) {
+    throw std::invalid_argument("expected goals must be in (0, kMaxExpectedGoals]");
   }
 }
 
@@ -62,30 +67,26 @@ SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig&
   if (config.num_simulations == 0) {
     throw std::invalid_argument("num_simulations must be positive");
   }
-  if (config.max_goals < 1) {
-    throw std::invalid_argument("max_goals must be at least 1");
+  if (config.max_goals < 1 || config.max_goals > kMaxGridGoals) {
+    throw std::invalid_argument("max_goals must be between 1 and kMaxGridGoals");
   }
 
-  const std::size_t threads = std::max<std::size_t>(1, config.num_threads);
+  const auto width = static_cast<std::size_t>(config.max_goals) + 1;
+  const std::size_t threads = thread_count(config.num_threads, config.num_simulations);
+  // Allocated here, not in the workers, so a bad_alloc propagates instead of calling terminate.
   std::vector<Tally> tallies(threads);
-  std::vector<std::thread> workers;
-  workers.reserve(threads);
-
+  for (auto& tally : tallies) {
+    tally.grid.assign(width * width, 0);
+  }
   const std::size_t base = config.num_simulations / threads;
   const std::size_t remainder = config.num_simulations % threads;
-  for (std::size_t t = 0; t < threads; ++t) {
+  run_on_threads(threads, [&](std::size_t t) {
     const std::size_t n = base + (t < remainder ? 1 : 0);
-    const std::uint64_t seed = split_mix(config.seed + t);
-    workers.emplace_back(run_batch, std::cref(rates), n, seed, config.max_goals,
-                         std::ref(tallies[t]));
-  }
-  for (auto& worker : workers) {
-    worker.join();
-  }
+    run_batch(rates, n, split_mix(config.seed + t), config.max_goals, tallies[t]);
+  });
 
-  const int width = config.max_goals + 1;
   Tally total;
-  total.grid.assign(static_cast<std::size_t>(width * width), 0);
+  total.grid.assign(width * width, 0);
   for (const auto& t : tallies) {
     total.home_wins += t.home_wins;
     total.draws += t.draws;
@@ -113,6 +114,9 @@ SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig&
 
 OutcomeProbabilities exact_poisson_outcomes(const MatchRates& rates, int max_goals) {
   validate(rates);
+  if (max_goals < 0) {
+    throw std::invalid_argument("max_goals must not be negative");
+  }
   OutcomeProbabilities p{0.0, 0.0, 0.0};
   for (int h = 0; h <= max_goals; ++h) {
     const double ph = poisson_pmf(h, rates.home_xg);
