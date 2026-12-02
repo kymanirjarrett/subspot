@@ -8,8 +8,6 @@ fail loudly instead of being guessed.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-
 _ALIASES: dict[str, str] = {
     "arsenal": "arsenal",
     "aston villa": "aston_villa",
@@ -82,8 +80,3 @@ def canonical_team(name: str) -> str:
         raise UnknownTeamError(
             f"Unknown team name {name!r}. Add it to _ALIASES in subspot_ml/data/teams.py."
         ) from None
-
-
-def unmapped(names: Iterable[str]) -> set[str]:
-    """Return the names that ``canonical_team`` cannot resolve."""
-    return {name for name in names if _normalize(name) not in _ALIASES}

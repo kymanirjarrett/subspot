@@ -19,8 +19,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from scipy.stats import poisson
 from torch import nn
+
+from subspot_ml.models.poisson import outcomes, poisson_grid
 
 
 class GoalRateNet(nn.Module):
@@ -110,10 +111,7 @@ class NeuralGoals:
     def predict_outcomes(self, home: str, away: str, max_goals: int = 10) -> np.ndarray:
         """[P(home win), P(draw), P(away win)] from independent Poisson goals."""
         mu_h, mu_a = self.expected_goals(home, away)
-        goals = np.arange(max_goals + 1)
-        grid = np.outer(poisson.pmf(goals, mu_h), poisson.pmf(goals, mu_a))
-        probs = np.array([np.tril(grid, -1).sum(), np.trace(grid), np.triu(grid, 1).sum()])
-        return probs / probs.sum()
+        return outcomes(poisson_grid(mu_h, mu_a, max_goals))
 
     def save(self, path: Path) -> None:
         net, teams = self._require_fit()
