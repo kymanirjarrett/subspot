@@ -20,4 +20,10 @@ final class PoissonForecastTests: XCTestCase {
         let f = try MatchForecast.poisson(homeTeam: "h", awayTeam: "a", rates: GoalRates(home: 1.3, away: 1.3))
         XCTAssertEqual(f.homeWin, f.awayWin, accuracy: 1e-12)
     }
+
+    func testNegativeMaxGoalsThrowsInsteadOfTrapping() {
+        XCTAssertThrowsError(try MatchForecast.poisson(
+            homeTeam: "h", awayTeam: "a", rates: GoalRates(home: 1, away: 1), maxGoals: -1
+        )) { XCTAssertEqual($0 as? MatchForecast.ValidationError, .invalidMaxGoals(-1)) }
+    }
 }

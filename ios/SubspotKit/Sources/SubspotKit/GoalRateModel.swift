@@ -7,8 +7,19 @@ public protocol GoalRateProviding: Sendable {
     func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates]
 }
 
+extension GoalRateProviding {
+    /// `rates(for:)`, but throws unless there is exactly one result per pairing, so a short
+    /// answer cannot silently drop fixtures when zipped back onto them.
+    func checkedRates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {
+        let rates = try rates(for: pairings)
+        guard rates.count == pairings.count else { throw GoalRateError.invalidOutput }
+        return rates
+    }
+}
+
 public enum GoalRateError: Error, Equatable {
     case missingTeamMetadata
+    case duplicateTeam(String)
     case unknownTeam(String)
     case invalidOutput
 }
@@ -28,12 +39,18 @@ public final class CoreMLGoalRates: GoalRateProviding, @unchecked Sendable {
     public init(compiledModelURL: URL) throws {
         model = try MLModel(contentsOf: compiledModelURL)
         let metadata = model.modelDescription.metadata[.creatorDefinedKey] as? [String: String]
-        guard let json = metadata?["teams"]?.data(using: .utf8),
-              let teams = try? JSONDecoder().decode([String].self, from: json) else {
+        guard let json = metadata?["teams"]?.data(using: .utf8) else {
             throw GoalRateError.missingTeamMetadata
         }
+        let teams = try JSONDecoder().decode([String].self, from: json)
+        var index: [String: Int32] = [:]
+        for (i, team) in teams.enumerated() {
+            guard index.updateValue(Int32(i), forKey: team) == nil else {
+                throw GoalRateError.duplicateTeam(team)
+            }
+        }
         self.teams = teams
-        index = Dictionary(uniqueKeysWithValues: teams.enumerated().map { ($1, Int32($0)) })
+        self.index = index
     }
 
     public func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {

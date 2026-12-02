@@ -28,19 +28,27 @@ public final class FixturesViewModel {
         self.model = model
     }
 
-    public func load() {
+    /// Forecasts the upcoming fixtures once; later calls (the view reappearing) do nothing.
+    public func load() async {
+        guard fixtures.isEmpty else { return }
+        let snapshot = self.snapshot, model = self.model
         do {
-            let upcoming = snapshot.upcoming.sorted { $0.kickoff < $1.kickoff }
-            let rates = try model.rates(for: upcoming.map { ($0.home, $0.away) })
-            fixtures = try zip(upcoming, rates).map { fixture, rate in
-                let homeName = snapshot.name(of: fixture.home)
-                let awayName = snapshot.name(of: fixture.away)
-                return FixtureForecast(
-                    kickoff: fixture.kickoff, home: fixture.home, away: fixture.away,
-                    homeName: homeName, awayName: awayName, rates: rate,
-                    forecast: try .poisson(homeTeam: homeName, awayTeam: awayName, rates: rate)
-                )
-            }
+            // Core ML runs off the main actor so the first screen stays responsive.
+            let forecasts = try await Task.detached(priority: .userInitiated) {
+                let upcoming = snapshot.upcoming.sorted { $0.kickoff < $1.kickoff }
+                let rates = try model.checkedRates(for: upcoming.map { ($0.home, $0.away) })
+                return try zip(upcoming, rates).map { fixture, rate in
+                    let homeName = snapshot.name(of: fixture.home)
+                    let awayName = snapshot.name(of: fixture.away)
+                    return FixtureForecast(
+                        kickoff: fixture.kickoff, home: fixture.home, away: fixture.away,
+                        homeName: homeName, awayName: awayName, rates: rate,
+                        forecast: try .poisson(homeTeam: homeName, awayTeam: awayName, rates: rate)
+                    )
+                }
+            }.value
+            guard !Task.isCancelled else { return }
+            fixtures = forecasts
             errorMessage = nil
         } catch {
             fixtures = []
@@ -70,11 +78,18 @@ public final class SeasonViewModel {
     public let simulations: Int
     private let snapshot: SeasonSnapshot
     private let model: GoalRateProviding
+    private let seed: UInt64?
 
-    public init(snapshot: SeasonSnapshot, model: GoalRateProviding, simulations: Int = 20_000) {
+    /// `seed` fixes the simulation for tests; by default each run draws a new one, so
+    /// "Simulate again" gives a fresh sample rather than the same numbers.
+    public init(
+        snapshot: SeasonSnapshot, model: GoalRateProviding, simulations: Int = 20_000,
+        seed: UInt64? = nil
+    ) {
         self.snapshot = snapshot
         self.model = model
         self.simulations = simulations
+        self.seed = seed
     }
 
     public func run() async {
@@ -82,17 +97,20 @@ public final class SeasonViewModel {
         isRunning = true
         defer { isRunning = false }
         let snapshot = self.snapshot, model = self.model, simulations = self.simulations
+        let seed = self.seed ?? UInt64.random(in: .min ... .max)
         do {
             let odds = try await Task.detached(priority: .userInitiated) {
                 let pairings = snapshot.remaining.map { ($0.home, $0.away) }
-                let rates = try model.rates(for: pairings)
+                let rates = try model.checkedRates(for: pairings)
                 let fixtures = zip(snapshot.remaining, rates).map {
                     RatedFixture(home: $0.home, away: $0.away, rates: $1)
                 }
                 return try SeasonSimulator.simulate(
-                    table: snapshot.table, fixtures: fixtures, simulations: simulations
+                    table: snapshot.table, fixtures: fixtures, simulations: simulations, seed: seed
                 )
             }.value
+            // The detached work cannot be interrupted; drop its result if the view went away.
+            guard !Task.isCancelled else { return }
             let points = Dictionary(uniqueKeysWithValues: snapshot.table.map { ($0.id, $0.points) })
             rows = odds
                 .map { SeasonRow(team: $0.team, name: snapshot.name(of: $0.team),

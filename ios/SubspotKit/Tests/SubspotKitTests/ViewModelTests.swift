@@ -14,6 +14,13 @@ private struct FailingRates: GoalRateProviding {
     }
 }
 
+/// Answers one pairing short, as a broken model might.
+private struct ShortRates: GoalRateProviding {
+    func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {
+        Array(try StubRates().rates(for: pairings).dropLast())
+    }
+}
+
 private let json = """
 {
   "asOf": "2026-11-29", "season": "2026-27",
@@ -37,9 +44,9 @@ final class ViewModelTests: XCTestCase {
         try SeasonSnapshot.decode(from: Data(json.utf8))
     }
 
-    func testFixturesAreForecastInKickoffOrderWithDisplayNames() throws {
+    func testFixturesAreForecastInKickoffOrderWithDisplayNames() async throws {
         let vm = FixturesViewModel(snapshot: try snapshot(), model: StubRates())
-        vm.load()
+        await vm.load()
         XCTAssertNil(vm.errorMessage)
         XCTAssertEqual(vm.fixtures.map(\.homeName), ["Alpha", "Charlie"])
         let favourite = vm.fixtures[0].forecast
@@ -47,11 +54,37 @@ final class ViewModelTests: XCTestCase {
         XCTAssertEqual(favourite.mostLikely, .homeWin)
     }
 
-    func testFixturesReportModelFailure() throws {
+    func testFixturesReportModelFailure() async throws {
         let vm = FixturesViewModel(snapshot: try snapshot(), model: FailingRates())
-        vm.load()
+        await vm.load()
         XCTAssertTrue(vm.fixtures.isEmpty)
         XCTAssertNotNil(vm.errorMessage)
+    }
+
+    func testShortModelAnswerIsAnErrorNotAPartialList() async throws {
+        let fixtures = FixturesViewModel(snapshot: try snapshot(), model: ShortRates())
+        await fixtures.load()
+        XCTAssertTrue(fixtures.fixtures.isEmpty)
+        XCTAssertNotNil(fixtures.errorMessage)
+        let season = SeasonViewModel(snapshot: try snapshot(), model: ShortRates(), simulations: 100)
+        await season.run()
+        XCTAssertTrue(season.rows.isEmpty)
+        XCTAssertNotNil(season.errorMessage)
+    }
+
+    func testSimulateAgainDrawsAFreshSampleUnlessSeeded() async throws {
+        func odds(seed: UInt64?) async throws -> [[Double]] {
+            let vm = SeasonViewModel(snapshot: try snapshot(), model: StubRates(),
+                                     simulations: 5_000, seed: seed)
+            await vm.run()
+            let first = vm.rows.map(\.odds.meanPoints)
+            await vm.run()
+            return [first, vm.rows.map(\.odds.meanPoints)]
+        }
+        let seeded = try await odds(seed: 3)
+        XCTAssertEqual(seeded[0], seeded[1])
+        let fresh = try await odds(seed: nil)
+        XCTAssertNotEqual(fresh[0], fresh[1])
     }
 
     func testSeasonRowsAreSortedAndOddsAreConsistent() async throws {

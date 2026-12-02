@@ -42,5 +42,8 @@ final class GoalRateModelTests: XCTestCase {
         XCTAssertThrowsError(try model.rates(for: [("arsenal", "real_madrid")])) {
             XCTAssertEqual($0 as? GoalRateError, .unknownTeam("real_madrid"))
         }
+        XCTAssertThrowsError(try model.rates(for: [("real_madrid", "arsenal")])) {
+            XCTAssertEqual($0 as? GoalRateError, .unknownTeam("real_madrid"))
+        }
     }
 }
