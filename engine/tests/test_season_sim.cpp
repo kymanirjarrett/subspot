@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <vector>
@@ -9,8 +10,13 @@
 
 using subspot::exact_poisson_outcomes;
 using subspot::Fixture;
+using subspot::Fixtures;
+using subspot::kMaxExpectedGoals;
+using subspot::kMaxSeasonPoints;
+using subspot::kMaxTableGoals;
 using subspot::SeasonConfig;
 using subspot::simulate_season;
+using subspot::Table;
 using subspot::TeamStanding;
 
 namespace {
@@ -133,4 +139,56 @@ TEST(SeasonSim, RejectsInvalidInput) {
   SeasonConfig zero = c;
   zero.num_simulations = 0;
   EXPECT_THROW(simulate_season(small_table(), {}, zero), std::invalid_argument);
+  // Each half of the index and rate checks on its own.
+  EXPECT_THROW(simulate_season({{0, 0, 0}, {0, 0, 0}}, {{2, 0, {1.0, 1.0}}}, c),
+               std::invalid_argument);
+  EXPECT_THROW(simulate_season({{0, 0, 0}, {0, 0, 0}}, {{0, 1, {1.0, 0.0}}}, c),
+               std::invalid_argument);
+}
+
+TEST(SeasonSim, RejectsRatesThatAreNotFiniteOrTooLarge) {
+  const auto c = config();
+  const Table two{{0, 0, 0}, {0, 0, 0}};
+  const double inf = std::numeric_limits<double>::infinity();
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  EXPECT_THROW(simulate_season(two, {{0, 1, {inf, 1.0}}}, c), std::invalid_argument);
+  EXPECT_THROW(simulate_season(two, {{0, 1, {1.0, nan}}}, c), std::invalid_argument);
+  EXPECT_THROW(simulate_season(two, {{0, 1, {kMaxExpectedGoals + 1, 1.0}}}, c),
+               std::invalid_argument);
+  EXPECT_NO_THROW(simulate_season(two, {{0, 1, {kMaxExpectedGoals, 1.0}}}, c));
+}
+
+TEST(SeasonSim, RejectsTablesThatWouldOverflowThePointsHistogram) {
+  const auto c = config();
+  const Fixtures one{{0, 1, {1.0, 1.0}}};
+  // Used to overflow int and write past the histogram (found with ASan/UBSan).
+  EXPECT_THROW(simulate_season({{2147483646, 0, 0}, {0, 0, 0}}, one, c), std::invalid_argument);
+  EXPECT_THROW(simulate_season({{kMaxSeasonPoints - 2, 0, 0}, {0, 0, 0}}, one, c),
+               std::invalid_argument);
+  EXPECT_NO_THROW(simulate_season({{kMaxSeasonPoints - 3, 0, 0}, {0, 0, 0}}, one, c));
+  EXPECT_THROW(simulate_season({{0, -1, 0}, {0, 0, 0}}, {}, c), std::invalid_argument);
+  EXPECT_THROW(simulate_season({{0, 0, kMaxTableGoals + 1}, {0, 0, 0}}, {}, c),
+               std::invalid_argument);
+}
+
+TEST(SeasonSim, RejectsSpotsLargerThanTeamCount) {
+  const auto table = small_table();
+  SeasonConfig top = config();
+  top.top_spots = table.size() + 1;
+  EXPECT_THROW(simulate_season(table, {}, top), std::invalid_argument);
+  SeasonConfig bottom = config();
+  bottom.relegation_spots = table.size() + 1;
+  EXPECT_THROW(simulate_season(table, {}, bottom), std::invalid_argument);
+  SeasonConfig all = config();
+  all.top_spots = table.size();
+  all.relegation_spots = table.size();
+  EXPECT_NO_THROW(simulate_season(table, {}, all));
+}
+
+TEST(SeasonSim, HugeThreadCountIsClamped) {
+  SeasonConfig c = config();
+  c.num_simulations = 10;
+  c.num_threads = 1'000'000'000;
+  const auto result = simulate_season(small_table(), round_robin(4), c);
+  EXPECT_NEAR(std::accumulate(result.title.begin(), result.title.end(), 0.0), 1.0, 1e-9);
 }
