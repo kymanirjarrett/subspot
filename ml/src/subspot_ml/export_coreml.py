@@ -41,7 +41,7 @@ class ExpectedGoals(nn.Module):
 
 
 def to_coreml(model: NeuralGoals) -> ct.models.MLModel:
-    net, teams = model._require_fit()
+    net, teams = model.fitted()
     # Core ML runs float32; a copy keeps the trained float64 model untouched.
     wrapper = ExpectedGoals(GoalRateNet(len(teams), model.dim)).eval()
     wrapper.net.load_state_dict(net.state_dict())

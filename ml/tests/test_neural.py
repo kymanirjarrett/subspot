@@ -82,3 +82,26 @@ def test_runs_in_the_walk_forward_backtest(synthetic_matches) -> None:
 def test_predict_before_fit_raises() -> None:
     with pytest.raises(RuntimeError, match="fit"):
         NeuralGoals().predict_outcomes("a", "b")
+
+
+def test_fit_leaves_the_global_random_state_alone(synthetic_matches) -> None:
+    import torch
+
+    torch.manual_seed(123)
+    expected = torch.rand(3)
+    torch.manual_seed(123)
+    NeuralGoals(dim=1, seed=7).fit(synthetic_matches)
+    assert torch.equal(torch.rand(3), expected)
+
+
+def test_diverged_fit_raises(synthetic_matches, monkeypatch: pytest.MonkeyPatch) -> None:
+    import torch
+
+    def diverge(self, closure):
+        for group in self.param_groups:
+            for p in group["params"]:
+                p.data.fill_(float("nan"))
+
+    monkeypatch.setattr(torch.optim.LBFGS, "step", diverge)
+    with pytest.raises(RuntimeError, match="diverged"):
+        NeuralGoals(dim=1).fit(synthetic_matches)
