@@ -3,9 +3,9 @@ name: Engine
 on:
   push:
     branches: [main]
-    paths: ["engine/**", ".github/workflows/engine.yml"]
+    paths: ["engine/**", "ci/requirements/bindings.txt", ".github/workflows/engine.yml"]
   pull_request:
-    paths: ["engine/**", ".github/workflows/engine.yml"]
+    paths: ["engine/**", "ci/requirements/bindings.txt", ".github/workflows/engine.yml"]
 
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
         compiler: [g++, clang++]
         build: [Release, Sanitize]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Configure
         run: >
@@ -30,6 +30,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=${{ matrix.build == 'Sanitize' && 'Debug' || 'Release' }}
           -DSUBSPOT_SANITIZE=${{ matrix.build == 'Sanitize' && 'ON' || 'OFF' }}
           -DSUBSPOT_BUILD_BENCHMARKS=${{ matrix.build == 'Release' && 'ON' || 'OFF' }}
+          -DSUBSPOT_WARNINGS_AS_ERRORS=ON
 
       - name: Build
         run: cmake --build engine/build -j
@@ -42,15 +43,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: pip install pybind11 pytest
+      - run: pip install --require-hashes -r ci/requirements/bindings.txt
       - name: Build
         run: |
           cmake -S engine -B engine/build-py -DSUBSPOT_BUILD_TESTS=OFF -DSUBSPOT_BUILD_PYTHON=ON \
-            -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+            -DSUBSPOT_WARNINGS_AS_ERRORS=ON -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
           cmake --build engine/build-py -j
       - name: Test
         run: PYTHONPATH=engine/build-py pytest engine/tests/test_bindings.py

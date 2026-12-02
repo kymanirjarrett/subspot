@@ -10,6 +10,8 @@ option(SUBSPOT_BUILD_TESTS "Build unit tests" ON)
 option(SUBSPOT_BUILD_PYTHON "Build pybind11 module for the ML pipeline" OFF)
 option(SUBSPOT_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
 option(SUBSPOT_BUILD_BENCHMARKS "Build Google Benchmark targets" OFF)
+# Off by default so a newer compiler's new warnings never break someone else's build; CI turns it on.
+option(SUBSPOT_WARNINGS_AS_ERRORS "Treat engine warnings as errors" OFF)
 
 find_package(Threads REQUIRED)
 
@@ -20,9 +22,10 @@ target_link_libraries(subspot_engine PUBLIC Threads::Threads)
 set_target_properties(subspot_engine PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(MSVC)
-  target_compile_options(subspot_engine PRIVATE /W4 /WX)
+  target_compile_options(subspot_engine PRIVATE /W4 $<$<BOOL:${SUBSPOT_WARNINGS_AS_ERRORS}>:/WX>)
 else()
-  target_compile_options(subspot_engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Werror)
+  target_compile_options(subspot_engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion
+                         $<$<BOOL:${SUBSPOT_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
 
 if(SUBSPOT_SANITIZE AND NOT MSVC)
@@ -37,7 +40,7 @@ if(SUBSPOT_BUILD_TESTS)
   FetchContent_Declare(
     googletest
     GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG v1.15.2
+    GIT_TAG b514bdc898e2951020cbdca1304b75f5950d1f59 # v1.15.2
     GIT_SHALLOW TRUE)
   set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
@@ -55,7 +58,7 @@ if(SUBSPOT_BUILD_BENCHMARKS)
   FetchContent_Declare(
     benchmark
     GIT_REPOSITORY https://github.com/google/benchmark.git
-    GIT_TAG v1.10.0
+    GIT_TAG a6b4a9f00b36c19af9997d68a1cf6e0b5b3d032c # v1.10.0
     GIT_SHALLOW TRUE)
   set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
   set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
