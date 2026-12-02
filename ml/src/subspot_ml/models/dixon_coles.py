@@ -22,7 +22,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
-from scipy.stats import poisson
+
+from subspot_ml.models.poisson import outcomes, poisson_grid
 
 RHO_BOUNDS = (-0.3, 0.3)
 
@@ -111,7 +112,7 @@ class DixonColes:
         """grid[h, a] = P(home scores h, away scores a), with the low-score correction."""
         mu_h, mu_a = self.expected_goals(home, away)
         goals = np.arange(max_goals + 1)
-        grid = np.outer(poisson.pmf(goals, mu_h), poisson.pmf(goals, mu_a))
+        grid = poisson_grid(mu_h, mu_a, max_goals)
         rho = self._require_fit().rho
         tau = low_score_correction(goals[:, None], goals[None, :], mu_h, mu_a, rho)
         grid *= tau
@@ -119,8 +120,7 @@ class DixonColes:
 
     def predict_outcomes(self, home: str, away: str, max_goals: int = 10) -> np.ndarray:
         """[P(home win), P(draw), P(away win)]."""
-        grid = self.scoreline_grid(home, away, max_goals)
-        return np.array([np.tril(grid, -1).sum(), np.trace(grid), np.triu(grid, 1).sum()])
+        return outcomes(self.scoreline_grid(home, away, max_goals))
 
     def _require_fit(self) -> DixonColesRatings:
         if self.ratings is None:

@@ -18,6 +18,18 @@ from scipy.special import gammaln
 from scipy.stats import poisson
 
 
+def poisson_grid(mu_h: float, mu_a: float, max_goals: int = 10) -> np.ndarray:
+    """grid[h, a] = P(home scores h, away scores a) for independent Poisson goals."""
+    goals = np.arange(max_goals + 1)
+    return np.outer(poisson.pmf(goals, mu_h), poisson.pmf(goals, mu_a))
+
+
+def outcomes(grid: np.ndarray) -> np.ndarray:
+    """[P(home win), P(draw), P(away win)] from a scoreline grid, renormalized."""
+    probs = np.array([np.tril(grid, -1).sum(), np.trace(grid), np.triu(grid, 1).sum()])
+    return probs / probs.sum()
+
+
 @dataclass(frozen=True)
 class FittedRatings:
     teams: tuple[str, ...]
@@ -74,10 +86,7 @@ class PoissonBaseline:
     def predict_outcomes(self, home: str, away: str, max_goals: int = 10) -> np.ndarray:
         """[P(home win), P(draw), P(away win)] in closed form."""
         mu_h, mu_a = self.expected_goals(home, away)
-        goals = np.arange(max_goals + 1)
-        grid = np.outer(poisson.pmf(goals, mu_h), poisson.pmf(goals, mu_a))
-        probs = np.array([np.tril(grid, -1).sum(), np.trace(grid), np.triu(grid, 1).sum()])
-        return probs / probs.sum()
+        return outcomes(poisson_grid(mu_h, mu_a, max_goals))
 
     def _require_fit(self) -> FittedRatings:
         if self.ratings is None:
