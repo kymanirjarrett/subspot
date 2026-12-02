@@ -96,7 +96,7 @@ final class SeasonSimulatorTests: XCTestCase {
         rejects([standing("a", goalsAgainst: Int(Int32.max) + 1)] + level.dropFirst(),
                 .invalidGoals("a"))
         // At the cap now, one more match would take the leader past it.
-        let max = Int(subspot.kMaxSeasonPoints)
+        let max = Int(subspot.max_season_points())
         let fixture = fixture("a", "b", GoalRates(home: 1, away: 1))
         rejects([standing("a", points: max - 2)] + level.dropFirst(), fixtures: [fixture],
                 .tooManyPoints("a"))

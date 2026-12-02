@@ -15,6 +15,10 @@ inline constexpr int kMaxSeasonPoints = 10'000;
 // Largest goals_for or goals_against accepted in a table row.
 inline constexpr int kMaxTableGoals = 1'000'000;
 
+// The limits as functions for Swift: Swift 6.1's C++ interop does not import constexpr variables.
+constexpr int max_season_points() { return kMaxSeasonPoints; }
+constexpr int max_table_goals() { return kMaxTableGoals; }
+
 // One row of the current league table.
 struct TeamStanding {
   int points;
