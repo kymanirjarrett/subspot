@@ -64,6 +64,11 @@ xcodebuild build -project ios/Subspot.xcodeproj -scheme Subspot -destination 'ge
 pip install pre-commit && pre-commit install
 ```
 
+CI installs exact, hash-checked Python versions from `ci/requirements/`; after changing
+`ml/pyproject.toml`, regenerate them with `scripts/lock-ci-deps.sh` (needs
+[uv](https://docs.astral.sh/uv/)). CI also builds the engine with warnings as errors
+(`-DSUBSPOT_WARNINGS_AS_ERRORS=ON`), which local builds leave off.
+
 ## Engine benchmarks
 
 Seasons simulated per second for a full 20-team, 380-fixture Premier League season, from
