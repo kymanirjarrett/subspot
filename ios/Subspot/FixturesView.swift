@@ -18,7 +18,7 @@ struct FixturesView: View {
             }
             .navigationTitle("Upcoming")
         }
-        .task { model.load() }
+        .task { await model.load() }
     }
 }
 
@@ -68,10 +68,12 @@ private struct ProbabilityBar: View {
 
     var body: some View {
         GeometryReader { geo in
+            // The two 2pt gaps come out of the width first, so the segments stay in proportion.
+            let width = max(0, geo.size.width - 4)
             HStack(spacing: 2) {
-                Rectangle().fill(.blue).frame(width: geo.size.width * home)
-                Rectangle().fill(.gray.opacity(0.5)).frame(width: geo.size.width * draw)
-                Rectangle().fill(.orange).frame(width: geo.size.width * away)
+                Rectangle().fill(.blue).frame(width: width * home)
+                Rectangle().fill(.gray.opacity(0.5)).frame(width: width * draw)
+                Rectangle().fill(.orange).frame(width: width * away)
             }
         }
         .frame(height: 8)

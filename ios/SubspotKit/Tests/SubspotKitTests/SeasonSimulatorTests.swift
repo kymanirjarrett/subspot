@@ -1,3 +1,4 @@
+import SubspotEngine
 import XCTest
 @testable import SubspotKit
 
@@ -59,5 +60,44 @@ final class SeasonSimulatorTests: XCTestCase {
         ))
         XCTAssertThrowsError(try SeasonSimulator.simulate(table: Array(level.prefix(3)), fixtures: []))
         XCTAssertThrowsError(try SeasonSimulator.simulate(table: level, fixtures: [], simulations: 0))
+        XCTAssertThrowsError(try SeasonSimulator.simulate(
+            table: level, fixtures: [RatedFixture(home: "zz", away: "a", rates: ok)]
+        )) { XCTAssertEqual($0 as? SeasonSimulatorError, .unknownTeam("zz")) }
+    }
+
+    func testEachRateCheckRejectsOnItsOwn() {
+        for rates in [GoalRates(home: 1, away: 0), GoalRates(home: .infinity, away: 1),
+                      GoalRates(home: 1, away: .nan), GoalRates(home: 31, away: 1)] {
+            XCTAssertThrowsError(try SeasonSimulator.simulate(
+                table: level, fixtures: [RatedFixture(home: "a", away: "b", rates: rates)]
+            )) {
+                XCTAssertEqual($0 as? SeasonSimulatorError, .invalidRates(home: "a", away: "b"))
+            }
+        }
+    }
+
+    // Each of these used to trap (or, for huge points, overflow inside C++) instead of throwing.
+    func testMalformedTablesThrowInsteadOfCrashing() {
+        func rejects(_ table: [SeasonSnapshot.Standing], fixtures: [RatedFixture] = [],
+                     _ expected: SeasonSimulatorError) {
+            XCTAssertThrowsError(try SeasonSimulator.simulate(table: table, fixtures: fixtures)) {
+                XCTAssertEqual($0 as? SeasonSimulatorError, expected)
+            }
+        }
+        rejects(level + [standing("a")], .duplicateTeam("a"))
+        rejects([standing("a", points: -1)] + level.dropFirst(), .negativePoints("a"))
+        rejects([standing("a", points: Int.max)] + level.dropFirst(), .tooManyPoints("a"))
+        rejects([standing("a", goalsFor: -1)] + level.dropFirst(), .invalidGoals("a"))
+        rejects([standing("a", goalsAgainst: Int(Int32.max) + 1)] + level.dropFirst(),
+                .invalidGoals("a"))
+        // At the cap now, one more match would take the leader past it.
+        let max = Int(subspot.kMaxSeasonPoints)
+        let fixture = RatedFixture(home: "a", away: "b", rates: GoalRates(home: 1, away: 1))
+        rejects([standing("a", points: max - 2)] + level.dropFirst(), fixtures: [fixture],
+                .tooManyPoints("a"))
+        XCTAssertNoThrow(try SeasonSimulator.simulate(
+            table: [standing("a", points: max - 3)] + level.dropFirst(), fixtures: [fixture],
+            simulations: 100
+        ))
     }
 }

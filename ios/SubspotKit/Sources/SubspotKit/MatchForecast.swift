@@ -18,6 +18,7 @@ public struct MatchForecast: Codable, Equatable, Sendable {
     public enum ValidationError: Error, Equatable {
         case probabilityOutOfRange(Double)
         case probabilitiesDoNotSumToOne(Double)
+        case invalidMaxGoals(Int)
     }
 
     /// Tolerance for rounding in probabilities coming off the wire.

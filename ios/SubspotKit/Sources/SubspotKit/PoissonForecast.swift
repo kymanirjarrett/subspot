@@ -17,6 +17,7 @@ extension MatchForecast {
     public static func poisson(
         homeTeam: String, awayTeam: String, rates: GoalRates, maxGoals: Int = 10
     ) throws -> MatchForecast {
+        guard maxGoals >= 0 else { throw MatchForecast.ValidationError.invalidMaxGoals(maxGoals) }
         let home = (0...maxGoals).map { poissonPMF($0, rates.home) }
         let away = (0...maxGoals).map { poissonPMF($0, rates.away) }
         var homeWin = 0.0, draw = 0.0, awayWin = 0.0

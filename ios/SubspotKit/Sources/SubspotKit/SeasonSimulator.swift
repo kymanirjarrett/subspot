@@ -32,6 +32,9 @@ public enum SeasonSimulatorError: Error, Equatable {
     case invalidRates(home: String, away: String)
     case negativePoints(String)
     case invalidSimulationCount(Int)
+    case duplicateTeam(String)
+    case invalidGoals(String)
+    case tooManyPoints(String)
 }
 
 /// Swift front end for the C++ season simulator (engine/src/season_sim.cpp), called through
@@ -49,11 +52,20 @@ public enum SeasonSimulator {
         // Title, top four and bottom three must all exist.
         guard table.count >= 4 else { throw SeasonSimulatorError.tooFewTeams(table.count) }
         guard simulations > 0 else { throw SeasonSimulatorError.invalidSimulationCount(simulations) }
-        let index = Dictionary(uniqueKeysWithValues: table.enumerated().map { ($1.id, $0) })
-
+        // The same limits the C++ validator enforces (engine/include/subspot/*.hpp).
+        let maxGoals = Int(subspot.kMaxTableGoals), maxPoints = Int(subspot.kMaxSeasonPoints)
+        var index: [String: Int] = [:]
         var cxxTable = subspot.Table()
-        for row in table {
+        for (i, row) in table.enumerated() {
+            guard index.updateValue(i, forKey: row.id) == nil else {
+                throw SeasonSimulatorError.duplicateTeam(row.id)
+            }
             guard row.points >= 0 else { throw SeasonSimulatorError.negativePoints(row.id) }
+            guard row.points <= maxPoints else { throw SeasonSimulatorError.tooManyPoints(row.id) }
+            guard (0...maxGoals).contains(row.goalsFor), (0...maxGoals).contains(row.goalsAgainst) else {
+                throw SeasonSimulatorError.invalidGoals(row.id)
+            }
+            // Every value is now within the C++ limits, so these conversions cannot trap.
             cxxTable.push_back(subspot.TeamStanding(
                 points: Int32(row.points),
                 goals_for: Int32(row.goalsFor),
@@ -61,26 +73,33 @@ public enum SeasonSimulator {
             ))
         }
 
+        var ceiling = table.map(\.points)
         var cxxFixtures = subspot.Fixtures()
         for fixture in fixtures {
             guard let h = index[fixture.home] else { throw SeasonSimulatorError.unknownTeam(fixture.home) }
             guard let a = index[fixture.away] else { throw SeasonSimulatorError.unknownTeam(fixture.away) }
             guard h != a else { throw SeasonSimulatorError.teamPlaysItself(fixture.home) }
             let r = fixture.rates
-            guard r.home > 0, r.away > 0, r.home.isFinite, r.away.isFinite else {
+            let valid = 0.0...subspot.kMaxExpectedGoals
+            guard r.home > 0, r.away > 0, valid.contains(r.home), valid.contains(r.away) else {
                 throw SeasonSimulatorError.invalidRates(home: fixture.home, away: fixture.away)
             }
+            ceiling[h] += 3
+            ceiling[a] += 3
             cxxFixtures.push_back(subspot.Fixture(
                 home: h, away: a, rates: subspot.MatchRates(home_xg: r.home, away_xg: r.away)
             ))
+        }
+
+        // Points plus a win in every remaining match must fit the engine's points histogram.
+        for (i, row) in table.enumerated() where ceiling[i] > maxPoints {
+            throw SeasonSimulatorError.tooManyPoints(row.id)
         }
 
         var config = subspot.SeasonConfig()
         config.num_simulations = simulations
         config.num_threads = max(1, threads)
         config.seed = seed
-        config.top_spots = 4
-        config.relegation_spots = 3
 
         let result = subspot.simulate_season(cxxTable, cxxFixtures, config)
         let n = table.count
