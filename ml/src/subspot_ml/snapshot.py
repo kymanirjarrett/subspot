@@ -17,20 +17,21 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
-import urllib.request
+import os
+import shutil
 from pathlib import Path
 
 import pandas as pd
 
 from subspot_ml.backtest import REPO_ROOT, TRAIN_WINDOW, load_seasons
-from subspot_ml.data.football_data import load_matches, season_url
+from subspot_ml.data.football_data import SITE, download, load_matches, season_url
 from subspot_ml.data.teams import canonical_team
 from subspot_ml.export_coreml import to_coreml
 from subspot_ml.models.neural import NeuralGoals
 
 CURRENT_SEASON = "2627"
 HISTORY = ("2425", "2526")
-FIXTURES_URL = "https://football-data.co.uk/fixtures.csv"
+FIXTURES_URL = f"{SITE}fixtures.csv"
 # Chosen on 2020-21 by `python -m subspot_ml.train` (see the README's PyTorch results).
 MODEL_SETTINGS = {"dim": 1, "l2": 10.0, "xi": 0.003}
 APP_RESOURCES = REPO_ROOT / "ios" / "Subspot" / "Resources"
@@ -75,32 +76,17 @@ def upcoming_fixtures(path: Path, teams: list[str]) -> list[dict]:
     return sorted(fixtures, key=lambda f: f["kickoff"])
 
 
-def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--out-dir", type=Path, default=APP_RESOURCES)
-    args = parser.parse_args(argv)
-
-    current_csv = args.data_dir / f"{CURRENT_SEASON}.csv"
-    fixtures_csv = args.data_dir / "fixtures.csv"
-    args.data_dir.mkdir(parents=True, exist_ok=True)
-    urllib.request.urlretrieve(season_url(CURRENT_SEASON), current_csv)
-    urllib.request.urlretrieve(FIXTURES_URL, fixtures_csv)
-
+def build_snapshot(current_csv: Path, fixtures_csv: Path) -> tuple[dict, pd.DataFrame]:
+    """The ``season.json`` contents and the season's played matches, from the downloaded CSVs."""
     played = load_matches(current_csv)
     raw = pd.read_csv(current_csv, encoding="latin-1")
-    names = dict(zip(raw["HomeTeam"].map(canonical_team), raw["HomeTeam"], strict=True))
+    # Both columns, so a side that has only played away so far still gets its display name.
+    sources = pd.concat([raw["HomeTeam"], raw["AwayTeam"]]).dropna()
+    names = dict(zip(sources.map(canonical_team), sources, strict=True))
     teams = sorted(set(played["home"]) | set(played["away"]))
     if len(teams) != 20:
         raise ValueError(f"expected 20 teams in {CURRENT_SEASON}, found {len(teams)}")
 
-    history = load_seasons(args.data_dir, HISTORY)
-    matches = pd.concat([history, played.assign(season=CURRENT_SEASON)], ignore_index=True)
-    dates = pd.to_datetime(matches["date"])
-    model = NeuralGoals(**MODEL_SETTINGS).fit(matches[dates >= dates.max() - TRAIN_WINDOW])
-
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    to_coreml(model).save(str(args.out_dir / "GoalRates.mlpackage"))
     table = league_table(played, teams)
     for row in table:
         row["name"] = names[row["id"]]
@@ -111,7 +97,42 @@ def main(argv: list[str] | None = None) -> None:
         "remaining": remaining_fixtures(played, teams),
         "upcoming": upcoming_fixtures(fixtures_csv, teams),
     }
-    (args.out_dir / "season.json").write_text(json.dumps(snapshot, indent=2) + "\n")
+    return snapshot, played
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
+    parser.add_argument("--out-dir", type=Path, default=APP_RESOURCES)
+    args = parser.parse_args(argv)
+
+    current_csv = args.data_dir / f"{CURRENT_SEASON}.csv"
+    fixtures_csv = args.data_dir / "fixtures.csv"
+    args.data_dir.mkdir(parents=True, exist_ok=True)
+    download(season_url(CURRENT_SEASON), current_csv)
+    download(FIXTURES_URL, fixtures_csv)
+
+    # Everything that can fail runs before anything is written, so a failed run never leaves a
+    # new model next to an old season.json (their team lists must match).
+    snapshot, played = build_snapshot(current_csv, fixtures_csv)
+    history = load_seasons(args.data_dir, HISTORY)
+    matches = pd.concat([history, played.assign(season=CURRENT_SEASON)], ignore_index=True)
+    dates = pd.to_datetime(matches["date"])
+    model = NeuralGoals(**MODEL_SETTINGS).fit(matches[dates >= dates.max() - TRAIN_WINDOW])
+    mlmodel = to_coreml(model)
+
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    # Stage both files next to their destinations (coremltools wants the .mlpackage suffix),
+    # then swap them in together.
+    staging = args.out_dir / ".staging"
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir()
+    mlmodel.save(str(staging / "GoalRates.mlpackage"))
+    (staging / "season.json").write_text(json.dumps(snapshot, indent=2) + "\n")
+    shutil.rmtree(args.out_dir / "GoalRates.mlpackage", ignore_errors=True)
+    os.replace(staging / "GoalRates.mlpackage", args.out_dir / "GoalRates.mlpackage")
+    os.replace(staging / "season.json", args.out_dir / "season.json")
+    staging.rmdir()
     print(
         f"Snapshot as of {snapshot['asOf']}: {len(played)} played, "
         f"{len(snapshot['remaining'])} remaining, {len(snapshot['upcoming'])} upcoming"

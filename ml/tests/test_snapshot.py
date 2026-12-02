@@ -3,7 +3,12 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from subspot_ml.snapshot import league_table, remaining_fixtures, upcoming_fixtures
+from subspot_ml.snapshot import (
+    build_snapshot,
+    league_table,
+    remaining_fixtures,
+    upcoming_fixtures,
+)
 
 PLAYED = pd.DataFrame(
     {
@@ -55,3 +60,59 @@ def test_upcoming_fixture_with_a_team_outside_the_season_raises(tmp_path: Path) 
     path.write_text("Div,Date,Time,HomeTeam,AwayTeam\nE0,02/12/2026,20:15,Chelsea,Leeds\n")
     with pytest.raises(ValueError, match="leeds"):
         upcoming_fixtures(path, TEAMS)
+
+
+# Twenty real club names (canonical_team must know them), in football-data's spelling.
+CLUBS = [
+    "Arsenal",
+    "Aston Villa",
+    "Bournemouth",
+    "Brentford",
+    "Brighton",
+    "Burnley",
+    "Chelsea",
+    "Crystal Palace",
+    "Everton",
+    "Fulham",
+    "Leeds",
+    "Liverpool",
+    "Man City",
+    "Man United",
+    "Newcastle",
+    "Nott'm Forest",
+    "Sunderland",
+    "Tottenham",
+    "West Ham",
+    "Wolves",
+]
+
+
+def _season_csv(path: Path, clubs: list[str]) -> Path:
+    """One round of played matches: club i hosts club i + half, so the second half only travel."""
+    half = len(clubs) // 2
+    rows = [f"16/08/2026,{clubs[i]},{clubs[i + half]},1,0" for i in range(half)]
+    path.write_text("Date,HomeTeam,AwayTeam,FTHG,FTAG\n" + "\n".join(rows) + "\n")
+    return path
+
+
+def _fixtures_csv(path: Path) -> Path:
+    path.write_text("Div,Date,Time,HomeTeam,AwayTeam\nE0,02/12/2026,20:15,Chelsea,Arsenal\n")
+    return path
+
+
+def test_build_snapshot_names_sides_that_have_only_played_away(tmp_path: Path) -> None:
+    snapshot, played = build_snapshot(
+        _season_csv(tmp_path / "s.csv", CLUBS), _fixtures_csv(tmp_path / "f.csv")
+    )
+    names = {row["id"]: row["name"] for row in snapshot["table"]}
+    assert len(names) == 20
+    assert names["wolves"] == "Wolves"  # Wolves have only played away
+    assert len(played) == 10
+    assert len(snapshot["remaining"]) == 380 - 10
+
+
+def test_build_snapshot_rejects_a_season_without_20_teams(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="expected 20 teams"):
+        build_snapshot(
+            _season_csv(tmp_path / "s.csv", CLUBS[:18]), _fixtures_csv(tmp_path / "f.csv")
+        )

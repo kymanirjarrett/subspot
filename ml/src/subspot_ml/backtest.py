@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
@@ -27,7 +26,7 @@ from typing import Any, Protocol
 import numpy as np
 import pandas as pd
 
-from subspot_ml.data.football_data import load_matches, season_url
+from subspot_ml.data.football_data import download, load_matches, season_url
 from subspot_ml.evaluation.metrics import brier_score, calibration_table, log_loss
 from subspot_ml.models.dixon_coles import DixonColes
 from subspot_ml.models.poisson import PoissonBaseline
@@ -60,7 +59,7 @@ def load_seasons(data_dir: Path, seasons: tuple[str, ...] = SEASONS) -> pd.DataF
     for season in seasons:
         path = data_dir / f"{season}.csv"
         if not path.exists():
-            urllib.request.urlretrieve(season_url(season), path)
+            download(season_url(season), path)
         frames.append(load_matches(path).assign(season=season))
     return pd.concat(frames, ignore_index=True)
 

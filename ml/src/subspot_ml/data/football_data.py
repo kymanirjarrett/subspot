@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +12,10 @@ import pandas as pd
 
 from subspot_ml.data.teams import canonical_team
 
-BASE_URL = "https://football-data.co.uk/mmz4281"
+SITE = "https://football-data.co.uk/"
+BASE_URL = f"{SITE}mmz4281"
+# A season CSV is about 200 KB; anything far bigger is not what we asked for.
+MAX_DOWNLOAD_BYTES = 5_000_000
 
 # Pinnacle closing odds: the sharpest public benchmark for a forecast.
 _CLOSING_COLUMNS = {"PSCH": "close_home", "PSCD": "close_draw", "PSCA": "close_away"}
@@ -70,8 +75,21 @@ def load_matches(path: str | Path) -> pd.DataFrame:
     return df.sort_values("date", kind="stable").reset_index(drop=True)[COLUMNS]
 
 
-def implied_probabilities(home: float, draw: float, away: float) -> tuple[float, float, float]:
-    """Turn decimal odds into probabilities, removing the bookmaker margin."""
-    inverse = np.array([1 / home, 1 / draw, 1 / away])
-    probs = inverse / inverse.sum()
-    return float(probs[0]), float(probs[1]), float(probs[2])
+def download(url: str, path: Path, timeout: float = 30.0) -> None:
+    """Fetch ``url`` from football-data.co.uk into ``path``, all or nothing.
+
+    The body goes to a temporary file that replaces ``path`` only once the whole response has
+    arrived, so an interrupted download never leaves a truncated CSV that later runs treat as
+    cached. Redirects away from the site (including to plain HTTP) and oversized responses raise.
+    """
+    if not url.startswith(SITE):
+        raise ValueError(f"refusing to download from outside {SITE}: {url}")
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        if not response.geturl().startswith(SITE):
+            raise ValueError(f"{url} redirected outside {SITE}: {response.geturl()}")
+        body = response.read(MAX_DOWNLOAD_BYTES + 1)
+    if len(body) > MAX_DOWNLOAD_BYTES:
+        raise ValueError(f"{url} is larger than {MAX_DOWNLOAD_BYTES} bytes")
+    partial = path.with_name(path.name + ".part")
+    partial.write_bytes(body)
+    os.replace(partial, path)
