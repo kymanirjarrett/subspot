@@ -51,7 +51,7 @@ final class ViewModelTests: XCTestCase {
         XCTAssertEqual(vm.fixtures.map(\.homeName), ["Alpha", "Charlie"])
         let favourite = vm.fixtures[0].forecast
         XCTAssertEqual(favourite.homeWin + favourite.draw + favourite.awayWin, 1.0, accuracy: 1e-9)
-        XCTAssertEqual(favourite.mostLikely, .homeWin)
+        XCTAssertGreaterThan(favourite.homeWin, max(favourite.draw, favourite.awayWin))
     }
 
     func testFixturesReportModelFailure() async throws {

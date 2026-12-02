@@ -102,11 +102,9 @@ public final class SeasonViewModel {
             let odds = try await Task.detached(priority: .userInitiated) {
                 let pairings = snapshot.remaining.map { ($0.home, $0.away) }
                 let rates = try model.checkedRates(for: pairings)
-                let fixtures = zip(snapshot.remaining, rates).map {
-                    RatedFixture(home: $0.home, away: $0.away, rates: $1)
-                }
                 return try SeasonSimulator.simulate(
-                    table: snapshot.table, fixtures: fixtures, simulations: simulations, seed: seed
+                    table: snapshot.table, fixtures: Array(zip(snapshot.remaining, rates)),
+                    simulations: simulations, seed: seed
                 )
             }.value
             // The detached work cannot be interrupted; drop its result if the view went away.
