@@ -38,7 +38,7 @@ public enum SeasonSimulator {
         guard table.count >= 4 else { throw SeasonSimulatorError.tooFewTeams(table.count) }
         guard simulations > 0 else { throw SeasonSimulatorError.invalidSimulationCount(simulations) }
         // The same limits the C++ validator enforces (engine/include/subspot/*.hpp).
-        let maxGoals = Int(subspot.kMaxTableGoals), maxPoints = Int(subspot.kMaxSeasonPoints)
+        let maxGoals = Int(subspot.max_table_goals()), maxPoints = Int(subspot.max_season_points())
         var index: [String: Int] = [:]
         var cxxTable = subspot.Table()
         for (i, row) in table.enumerated() {
@@ -64,7 +64,7 @@ public enum SeasonSimulator {
             guard let h = index[fixture.home] else { throw SeasonSimulatorError.unknownTeam(fixture.home) }
             guard let a = index[fixture.away] else { throw SeasonSimulatorError.unknownTeam(fixture.away) }
             guard h != a else { throw SeasonSimulatorError.teamPlaysItself(fixture.home) }
-            let valid = 0.0...subspot.kMaxExpectedGoals
+            let valid = 0.0...subspot.max_expected_goals()
             guard r.home > 0, r.away > 0, valid.contains(r.home), valid.contains(r.away) else {
                 throw SeasonSimulatorError.invalidRates(home: fixture.home, away: fixture.away)
             }

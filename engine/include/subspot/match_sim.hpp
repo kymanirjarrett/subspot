@@ -17,6 +17,9 @@ struct MatchRates {
 // the cap keeps the Poisson sampler fast and rejects infinity and NaN.
 inline constexpr double kMaxExpectedGoals = 30.0;
 
+// For Swift, whose 6.1 C++ interop does not import constexpr variables.
+constexpr double max_expected_goals() { return kMaxExpectedGoals; }
+
 // Largest scoreline grid edge simulate_match accepts, so grid sizes cannot overflow.
 inline constexpr int kMaxGridGoals = 100;
 
