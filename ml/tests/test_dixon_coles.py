@@ -1,8 +1,10 @@
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.optimize import OptimizeResult
 from scipy.stats import poisson
 
+from subspot_ml.models import dixon_coles
 from subspot_ml.models.dixon_coles import DixonColes, low_score_correction
 
 TRUE_ATTACK = {"a": 0.4, "b": 0.1, "c": -0.1, "d": -0.4}
@@ -88,3 +90,14 @@ def test_time_decay_favours_recent_form() -> None:
 def test_predict_before_fit_raises() -> None:
     with pytest.raises(RuntimeError, match="fit"):
         DixonColes().predict_outcomes("a", "b")
+
+
+def test_fit_raises_when_the_optimizer_fails(
+    synthetic_matches: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failed(fun, x0, **kwargs):
+        return OptimizeResult(success=False, message="stub failure", x=x0)
+
+    monkeypatch.setattr(dixon_coles, "minimize", failed)
+    with pytest.raises(RuntimeError, match="Dixon-Coles fit did not converge: stub failure"):
+        dixon_coles.DixonColes().fit(synthetic_matches)

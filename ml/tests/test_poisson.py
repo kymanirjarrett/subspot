@@ -1,7 +1,9 @@
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.optimize import OptimizeResult
 
+from subspot_ml.models import poisson
 from subspot_ml.models.poisson import PoissonBaseline
 
 TRUE_ATTACK = {"a": 0.4, "b": 0.1, "c": -0.1, "d": -0.4}
@@ -45,3 +47,14 @@ def test_predictions_are_valid_and_ordered(synthetic_season: pd.DataFrame) -> No
 def test_predict_before_fit_raises() -> None:
     with pytest.raises(RuntimeError, match="fit"):
         PoissonBaseline().predict_outcomes("a", "b")
+
+
+def test_fit_raises_when_the_optimizer_fails(
+    synthetic_season: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failed(fun, x0, **kwargs):
+        return OptimizeResult(success=False, message="stub failure", x=x0)
+
+    monkeypatch.setattr(poisson, "minimize", failed)
+    with pytest.raises(RuntimeError, match="Poisson fit did not converge: stub failure"):
+        poisson.PoissonBaseline().fit(synthetic_season)
