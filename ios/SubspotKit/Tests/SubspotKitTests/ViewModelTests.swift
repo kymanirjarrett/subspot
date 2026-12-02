@@ -21,6 +21,19 @@ private struct ShortRates: GoalRateProviding {
     }
 }
 
+/// Slow, and counts its calls, so a test can overlap two runs and see how many reached the model.
+private final class CountingRates: GoalRateProviding, @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var calls: Int { lock.withLock { count } }
+
+    func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {
+        lock.withLock { count += 1 }
+        Thread.sleep(forTimeInterval: 0.2)
+        return try StubRates().rates(for: pairings)
+    }
+}
+
 private let json = """
 {
   "asOf": "2026-11-29", "season": "2026-27",
@@ -85,6 +98,17 @@ final class ViewModelTests: XCTestCase {
         XCTAssertEqual(seeded[0], seeded[1])
         let fresh = try await odds(seed: nil)
         XCTAssertNotEqual(fresh[0], fresh[1])
+    }
+
+    func testSecondRunWhileRunningIsIgnored() async throws {
+        let model = CountingRates()
+        let vm = SeasonViewModel(snapshot: try snapshot(), model: model, simulations: 100, seed: 1)
+        async let first: Void = vm.run()
+        async let second: Void = vm.run()
+        _ = await (first, second)
+        XCTAssertEqual(model.calls, 1)
+        XCTAssertFalse(vm.isRunning)
+        XCTAssertEqual(vm.rows.count, 4)
     }
 
     func testSeasonRowsAreSortedAndOddsAreConsistent() async throws {
