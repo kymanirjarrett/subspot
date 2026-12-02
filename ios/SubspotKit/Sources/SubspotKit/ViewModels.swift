@@ -1,5 +1,11 @@
 import Foundation
 import Observation
+import os
+
+/// Failures go to the unified log (Console.app, `log stream`) with the full error; the screen
+/// shows a fixed message. The errors are this app's own types and decoding errors, so they carry
+/// no personal data and can be logged as public.
+let logger = Logger(subsystem: "io.github.kymanirjarrett.subspot", category: "forecasts")
 
 /// One upcoming match with its forecast, ready to display.
 public struct FixtureForecast: Identifiable, Equatable, Sendable {
@@ -51,8 +57,9 @@ public final class FixturesViewModel {
             fixtures = forecasts
             errorMessage = nil
         } catch {
+            logger.error("Fixture forecasts failed: \(String(describing: error), privacy: .public)")
             fixtures = []
-            errorMessage = "Could not forecast fixtures: \(error)"
+            errorMessage = "The forecasts could not be calculated. Reinstalling the app may fix this."
         }
     }
 }
@@ -116,8 +123,9 @@ public final class SeasonViewModel {
                 .sorted { $0.odds.meanPoints > $1.odds.meanPoints }
             errorMessage = nil
         } catch {
+            logger.error("Season simulation failed: \(String(describing: error), privacy: .public)")
             rows = []
-            errorMessage = "Could not simulate the season: \(error)"
+            errorMessage = "The season could not be simulated. Try again, or reinstall the app."
         }
     }
 }

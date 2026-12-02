@@ -1,9 +1,17 @@
+import os
 import SubspotKit
 import SwiftUI
 
 @main
 struct SubspotApp: App {
-    private let loaded = Result { try AppData.load() }
+    private let loaded: Result<AppData, Error> = {
+        let result = Result { try AppData.load() }
+        if case .failure(let error) = result {
+            Logger(subsystem: "io.github.kymanirjarrett.subspot", category: "launch")
+                .fault("Bundled data failed to load: \(String(describing: error), privacy: .public)")
+        }
+        return result
+    }()
 
     var body: some Scene {
         WindowGroup {
@@ -16,10 +24,10 @@ struct SubspotApp: App {
                                snapshot: data.snapshot)
                         .tabItem { Label("Season", systemImage: "list.number") }
                 }
-            case .failure(let error):
+            case .failure:
                 ContentUnavailableView(
                     "Forecasts unavailable", systemImage: "exclamationmark.triangle",
-                    description: Text(String(describing: error))
+                    description: Text("The app's bundled data could not be loaded. Reinstall the app.")
                 )
             }
         }
