@@ -46,3 +46,24 @@ def test_invalid_fixture_raises_value_error():
         engine.simulate_season(
             [(0, 0, 0), (0, 0, 0)], [(0, 5, 1.0, 1.0)], top_spots=1, relegation_spots=1
         )
+
+
+@pytest.mark.parametrize(
+    ("table", "fixtures", "sims"),
+    [
+        ([(0, 0, 0), (0, 0, 0)], [(0, 1, 0.0, 1.0)], 100),
+        ([(0, 0, 0), (0, 0, 0)], [(0, 1, 1.0, 1.0)], 0),
+        # Used to overflow int and write past the points histogram.
+        ([(2_147_483_646, 0, 0), (0, 0, 0)], [(0, 1, 1.0, 1.0)], 100),
+    ],
+)
+def test_invalid_season_input_raises_value_error(table, fixtures, sims):
+    with pytest.raises(ValueError):
+        engine.simulate_season(
+            table, fixtures, num_simulations=sims, top_spots=1, relegation_spots=1
+        )
+
+
+def test_oversized_scoreline_grid_raises_value_error():
+    with pytest.raises(ValueError):
+        engine.simulate_match(1.0, 1.0, 100, 1, max_goals=46_341)
