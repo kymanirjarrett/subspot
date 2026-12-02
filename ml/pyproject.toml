@@ -17,9 +17,11 @@ dependencies = [
 # pybind11 builds the engine module the season backtest uses (see the README).
 dev = ["pybind11>=2.13", "pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
 # The PyTorch model (phase 3) and its Core ML export. CI installs the CPU-only torch wheel.
-# coremltools 9.0 is tested against torch up to 2.7; newer torch warns and may not convert.
 # 2.6 is the floor because older torch.load(weights_only=True) can run code (CVE-2025-32434).
-torch = ["torch>=2.6,<2.8", "coremltools>=9"]
+# There is no cap so later torch security fixes arrive: coremltools 9.0 is only tested up to torch
+# 2.7 and warns on newer versions, but the Core ML parity job (ml.yml) checks the conversion
+# still matches PyTorch to 1e-5, and passed locally with torch 2.15.
+torch = ["torch>=2.6", "coremltools>=9"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/subspot_ml"]
