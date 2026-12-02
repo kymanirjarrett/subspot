@@ -31,7 +31,8 @@ final class GoalRateModelTests: XCTestCase {
 
     func testBatchesLargerThanTheModelLimit() async throws {
         let model = try await loadModel()
-        let pairings = Array(repeating: (home: "arsenal", away: "chelsea"), count: CoreMLGoalRates.maxBatch + 5)
+        let pairings = Array(repeating: (home: "arsenal", away: "chelsea"), count: model.maxBatch + 5)
+        XCTAssertEqual(model.maxBatch, 400)  // read from the bundled model's metadata
         let rates = try model.rates(for: pairings)
         XCTAssertEqual(rates.count, pairings.count)
         XCTAssertEqual(rates.first, rates.last)

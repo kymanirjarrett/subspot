@@ -8,7 +8,7 @@ import pytest
 pytest.importorskip("torch")
 ct = pytest.importorskip("coremltools")
 
-from subspot_ml.export_coreml import to_coreml  # noqa: E402
+from subspot_ml.export_coreml import MAX_BATCH, to_coreml  # noqa: E402
 from subspot_ml.models.neural import NeuralGoals  # noqa: E402
 
 # Core ML holds the weights in float32 and the trained model is float64. Rates are around 0.5 to
@@ -41,6 +41,7 @@ def model() -> NeuralGoals:
 def test_conversion_stores_team_order(model) -> None:
     mlmodel = to_coreml(model)
     assert json.loads(mlmodel.user_defined_metadata["teams"]) == list(model.ratings.teams)
+    assert mlmodel.user_defined_metadata["maxBatch"] == str(MAX_BATCH)
 
 
 @macos_only

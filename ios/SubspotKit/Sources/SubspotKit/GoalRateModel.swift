@@ -18,7 +18,8 @@ extension GoalRateProviding {
 }
 
 public enum GoalRateError: Error, Equatable {
-    case missingTeamMetadata
+    /// The model lacks a metadata key the export writes (`teams` or `maxBatch`).
+    case missingMetadata(String)
     case duplicateTeam(String)
     case unknownTeam(String)
     case invalidOutput
@@ -27,21 +28,24 @@ public enum GoalRateError: Error, Equatable {
 /// The PyTorch goal-rate model converted to Core ML (`python -m subspot_ml.export_coreml`).
 /// Inputs are int32 team indices; the team order travels in the model's metadata.
 public final class CoreMLGoalRates: GoalRateProviding, @unchecked Sendable {
-    /// The converted model accepts batches of 1 to 400 matches.
-    static let maxBatch = 400
-
     // MLModel.prediction is thread-safe, and nothing here mutates after init.
     private let model: MLModel
     public let teams: [String]
     private let index: [String: Int32]
+    /// Largest batch the converted model accepts, from its metadata.
+    let maxBatch: Int
 
     /// Loads a compiled model (`.mlmodelc`). Xcode compiles a bundled `.mlpackage` at build time.
     public init(compiledModelURL: URL) throws {
         model = try MLModel(contentsOf: compiledModelURL)
         let metadata = model.modelDescription.metadata[.creatorDefinedKey] as? [String: String]
         guard let json = metadata?["teams"]?.data(using: .utf8) else {
-            throw GoalRateError.missingTeamMetadata
+            throw GoalRateError.missingMetadata("teams")
         }
+        guard let maxBatch = metadata?["maxBatch"].flatMap(Int.init), maxBatch > 0 else {
+            throw GoalRateError.missingMetadata("maxBatch")
+        }
+        self.maxBatch = maxBatch
         let teams = try JSONDecoder().decode([String].self, from: json)
         var index: [String: Int32] = [:]
         for (i, team) in teams.enumerated() {
@@ -56,8 +60,8 @@ public final class CoreMLGoalRates: GoalRateProviding, @unchecked Sendable {
     public func rates(for pairings: [(home: String, away: String)]) throws -> [GoalRates] {
         var result: [GoalRates] = []
         result.reserveCapacity(pairings.count)
-        for start in stride(from: 0, to: pairings.count, by: Self.maxBatch) {
-            let batch = pairings[start..<min(start + Self.maxBatch, pairings.count)]
+        for start in stride(from: 0, to: pairings.count, by: maxBatch) {
+            let batch = pairings[start..<min(start + maxBatch, pairings.count)]
             result += try predict(Array(batch))
         }
         return result
