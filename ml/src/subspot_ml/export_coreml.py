@@ -8,7 +8,8 @@ with ``torch.jit.trace`` (the stable path; ``torch.export`` is still beta), then
 
 The Core ML model takes int32 team indices ``home`` and ``away`` (batches of 1 to 400 matches)
 and returns ``rates``, each side's expected goals, shape (n, 2). The team order is stored in the
-model metadata under ``teams`` as JSON, so the app can map names to indices.
+model metadata under ``teams`` as JSON, so the app can map names to indices, and the batch limit
+under ``maxBatch``, so the app splits larger requests without its own copy of the number.
 """
 
 from __future__ import annotations
@@ -64,6 +65,7 @@ def to_coreml(model: NeuralGoals) -> ct.models.MLModel:
     )
     mlmodel.short_description = "Expected goals for each side of a Premier League match"
     mlmodel.user_defined_metadata["teams"] = json.dumps(list(teams))
+    mlmodel.user_defined_metadata["maxBatch"] = str(MAX_BATCH)
     return mlmodel
 
 
