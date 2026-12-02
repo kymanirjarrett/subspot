@@ -15,7 +15,7 @@ the results are published in-app.
 > 🚧 **Status:** early development. The C++ match and season simulators, the Poisson,
 > Dixon-Coles and PyTorch models, the walk-forward backtest, the Core ML export and the iOS app
 > (upcoming fixtures and an on-device season simulator) are working and tested. Game-state effects
-> and TestFlight are next. See the [roadmap](#roadmap). See the [roadmap](#roadmap) and the [backtest results](#backtest-results).
+> and TestFlight are next. See the [roadmap](#roadmap) and the [backtest results](#backtest-results).
 
 ## How it works
 
@@ -25,7 +25,7 @@ flowchart LR
     B --> C[Walk-forward refits<br/>only matches before each week]
     C --> D[PyTorch model<br/>expected goals per side]
     D --> E[C++ Monte Carlo engine]
-    E --> F[Backtests vs<br/>Pinnacle closing odds]
+    E --> F[Season-odds backtest<br/>vs final tables]
     D -->|coremltools| G[iOS app<br/>Core ML]
     E -->|Swift C++ interop| G
 ```
@@ -39,7 +39,7 @@ code that was evaluated.
 | Path | What lives there | Stack |
 | --- | --- | --- |
 | [`engine/`](engine) | Match and season simulation engine, tests and benchmarks | C++20, CMake, GoogleTest, Google Benchmark, pybind11 |
-| [`ml/`](ml) | Data loading, team canonicalization, models, evaluation | Python, pandas, SciPy, PyTorch (soon) |
+| [`ml/`](ml) | Data loading, team canonicalization, models, backtests, Core ML export | Python, pandas, SciPy, PyTorch, coremltools |
 | [`ios/`](ios) | SwiftUI app and the `SubspotKit` package (engine bridge, Core ML, view models) | Swift, SwiftUI, Core ML, Swift C++ interop |
 | [`docs/`](docs) | Architecture and design decisions | |
 
@@ -165,6 +165,39 @@ takes about 20 minutes on an Apple M4, almost all of it in the walk-forward refi
 ```bash
 pip install -e "ml[torch]"
 python -m subspot_ml.train
+```
+
+### Season odds from the C++ engine
+
+The match tables above score single games. This one scores what the app shows: title, top-four
+and relegation odds for a whole season. At three points in each test season, Dixon-Coles is fitted
+on the matches before that point, every remaining fixture gets expected goals, and the C++ season
+simulator (through its pybind11 module) plays out the rest of the season 20,000 times. The
+baseline gives every remaining match league-average goal rates, so only the current table
+separates the teams.
+
+<!-- season-backtest:start -->
+| After | Seasons | Title: model | Title: baseline | Top four: model | Top four: baseline | Relegation: model | Relegation: baseline |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 rounds | 5 | 0.0148 | 0.0360 | 0.0900 | 0.0923 | 0.0639 | 0.0781 |
+| 19 rounds | 5 | 0.0133 | 0.0250 | 0.0357 | 0.0417 | 0.0483 | 0.0502 |
+| 28 rounds | 5 | 0.0166 | 0.0272 | 0.0460 | 0.0393 | 0.0283 | 0.0262 |
+
+Brier score (lower is better), averaged over the 20 teams and the test seasons (2021-22, 2022-23, 2023-24, 2024-25, 2025-26). 20,000 simulated seasons per checkpoint; Dixon-Coles uses xi = 0.003.
+<!-- season-backtest:end -->
+
+The model's edge is largest early, when the table says little: after 10 rounds its title Brier
+score is less than half the baseline's. By 28 rounds the table has done most of the work, and the
+baseline is slightly better on top four and relegation, so late in a season the model's ratings add
+noise rather than information for those races.
+
+Build the engine's Python module, then run it:
+
+```bash
+cmake -S engine -B engine/build-py -DSUBSPOT_BUILD_TESTS=OFF -DSUBSPOT_BUILD_PYTHON=ON \
+  -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+cmake --build engine/build-py -j
+PYTHONPATH=engine/build-py python -m subspot_ml.season_backtest
 ```
 
 ### Core ML export
