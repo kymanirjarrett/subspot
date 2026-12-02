@@ -4,6 +4,9 @@ import SwiftUI
 struct SeasonView: View {
     @State var model: SeasonViewModel
     let snapshot: SeasonSnapshot
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Column width that grows with the user's text size.
+    @ScaledMetric(relativeTo: .callout) private var column: CGFloat = 42
 
     var body: some View {
         NavigationStack {
@@ -17,7 +20,7 @@ struct SeasonView: View {
                     table
                 }
             }
-            .navigationTitle("Season \(snapshot.season)")
+            .navigationTitle(snapshot.season)  // the tab already says Season; this fits large text
             .toolbar {
                 Button("Simulate again") { Task { await model.run() } }
                     .disabled(model.isRunning)
@@ -33,18 +36,21 @@ struct SeasonView: View {
                     SeasonRowView(position: position + 1, row: row)
                 }
             } header: {
-                HStack {
-                    Text("Team")
-                    Spacer()
-                    Group {
-                        Text("Pts")
-                        Text("Title")
-                        Text("Top 4")
-                        Text("Down")
+                // At accessibility text sizes each row labels its own numbers instead.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    HStack {
+                        Text("Team")
+                        Spacer()
+                        Group {
+                            Text("Pts")
+                            Text("Title")
+                            Text("Top 4")
+                            Text("Down")
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: column, alignment: .trailing)
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(width: 42, alignment: .trailing)
                 }
             } footer: {
                 Text("Ordered by expected final points. \(model.simulations.formatted()) simulated "
@@ -57,19 +63,37 @@ struct SeasonView: View {
 private struct SeasonRowView: View {
     let position: Int
     let row: SeasonRow
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .callout) private var column: CGFloat = 42
+    @ScaledMetric(relativeTo: .callout) private var rank: CGFloat = 22
 
     var body: some View {
-        HStack {
-            Text("\(position)").frame(width: 22, alignment: .leading).foregroundStyle(.secondary)
-            Text(row.name).lineLimit(1).minimumScaleFactor(0.8)
-            Spacer()
-            Group {
-                Text("\(row.points)")
-                odds(row.odds.title)
-                odds(row.odds.topFour)
-                odds(row.odds.relegation)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // Four fixed columns cannot fit at these sizes: stack labelled values instead.
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(position). \(row.name)").bold()
+                    Text("\(row.points) pts")
+                    // Words, not "Top 4": next to a number the digit reads as part of it.
+                    HStack(spacing: 4) { Text("Title:"); odds(row.odds.title) }
+                    HStack(spacing: 4) { Text("Top four:"); odds(row.odds.topFour) }
+                    HStack(spacing: 4) { Text("Relegation:"); odds(row.odds.relegation) }
+                }
+            } else {
+                HStack {
+                    Text("\(position)").frame(width: rank, alignment: .leading)
+                        .foregroundStyle(.secondary)
+                    Text(row.name).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer()
+                    Group {
+                        Text("\(row.points)")
+                        odds(row.odds.title)
+                        odds(row.odds.topFour)
+                        odds(row.odds.relegation)
+                    }
+                    .frame(width: column, alignment: .trailing)
+                }
             }
-            .frame(width: 42, alignment: .trailing)
         }
         .font(.callout.monospacedDigit())
         .accessibilityElement(children: .ignore)
