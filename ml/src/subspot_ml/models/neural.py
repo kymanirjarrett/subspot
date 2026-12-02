@@ -81,8 +81,11 @@ class NeuralGoals:
         weights = torch.tensor(np.exp(-self.xi * age))
         weights = (weights / weights.mean()).unsqueeze(-1)
 
-        torch.manual_seed(self.seed)
-        net = GoalRateNet(len(teams), self.dim).double()
+        # fork_rng restores torch's global generator afterwards, so seeding here does not change
+        # the random state of whoever called fit.
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(self.seed)
+            net = GoalRateNet(len(teams), self.dim).double()
         # Full-batch L-BFGS: a few hundred matches and ~100 parameters, so no minibatching.
         optimizer = torch.optim.LBFGS(
             net.parameters(), max_iter=500, tolerance_grad=1e-9, line_search_fn="strong_wolfe"
@@ -98,11 +101,13 @@ class NeuralGoals:
             return loss
 
         optimizer.step(closure)
+        if not all(torch.isfinite(p).all() for p in net.parameters()):
+            raise RuntimeError("PyTorch fit diverged: a parameter is not finite")
         self.net, self.ratings = net.eval(), NeuralRatings(teams)
         return self
 
     def expected_goals(self, home: str, away: str) -> tuple[float, float]:
-        net, teams = self._require_fit()
+        net, teams = self.fitted()
         i, j = torch.tensor([teams.index(home)]), torch.tensor([teams.index(away)])
         with torch.no_grad():
             rates = net(i, j).exp()[0]
@@ -114,7 +119,7 @@ class NeuralGoals:
         return outcomes(poisson_grid(mu_h, mu_a, max_goals))
 
     def save(self, path: Path) -> None:
-        net, teams = self._require_fit()
+        net, teams = self.fitted()
         path.parent.mkdir(parents=True, exist_ok=True)
         torch.save({"state_dict": net.state_dict(), "teams": teams, "dim": self.dim}, path)
 
@@ -128,7 +133,8 @@ class NeuralGoals:
         model.net, model.ratings = net.eval(), NeuralRatings(teams)
         return model
 
-    def _require_fit(self) -> tuple[GoalRateNet, tuple[str, ...]]:
+    def fitted(self) -> tuple[GoalRateNet, tuple[str, ...]]:
+        """The trained network and its team order; raises if ``fit`` has not run."""
         if self.net is None or self.ratings is None:
             raise RuntimeError("Call fit() before predicting.")
         return self.net, self.ratings.teams
