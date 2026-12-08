@@ -4,7 +4,7 @@
 
 | Component | Responsibility |
 | --- | --- |
-| Ingestion (Python) | Download season CSVs of results and closing odds from football-data.co.uk into a local cache (`ml/data/raw`) |
+| Ingestion (Python) | Download results and closing odds from football-data.co.uk, and 2025-26 goal times from openfootball, into a local cache (`ml/data/raw`) |
 | Walk-forward refits (Python) | Refit every model before each matchweek on matches played before it, so nothing after kickoff leaks in |
 | Model (PyTorch) | Predict each side's expected goals from team embeddings, form, rest and home advantage |
 | Engine (C++) | Turn expected goals into full distributions by simulating each match many times |
