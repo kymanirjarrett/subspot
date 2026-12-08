@@ -80,9 +80,16 @@ def outcomes(positions: pd.Series) -> dict[str, np.ndarray]:
 
 
 def simulate(
-    engine: ModuleType, table: pd.DataFrame, fixtures: pd.DataFrame, rates: np.ndarray
+    engine: ModuleType,
+    table: pd.DataFrame,
+    fixtures: pd.DataFrame,
+    rates: np.ndarray,
+    params: object | None = None,
 ) -> dict[str, np.ndarray]:
-    """Title, top-four and relegation probabilities per team from the C++ season simulator."""
+    """Title, top-four and relegation probabilities per team from the C++ season simulator.
+
+    ``params`` is an ``engine.GameStateParams``; the default plays constant scoring rates.
+    """
     index = {team: i for i, team in enumerate(table.index)}
     result = engine.simulate_season(
         [tuple(int(v) for v in row) for row in table.to_numpy()],
@@ -95,14 +102,22 @@ def simulate(
         seed=2024,
         top_spots=TOP_SPOTS,
         relegation_spots=RELEGATION_SPOTS,
+        params=params or engine.GameStateParams(),
     )
     return {event: np.asarray(getattr(result, event)) for event in EVENTS}
 
 
 def checkpoint_forecasts(
-    engine: ModuleType, matches: pd.DataFrame, season: str, played_count: int
+    engine: ModuleType,
+    matches: pd.DataFrame,
+    season: str,
+    played_count: int,
+    params: object | None = None,
 ) -> dict[str, dict[str, np.ndarray]]:
-    """Model and baseline season odds after ``played_count`` matches, plus what happened."""
+    """Model and baseline season odds after ``played_count`` matches, plus what happened.
+
+    ``params`` (an ``engine.GameStateParams``) applies to the model's simulation only.
+    """
     dates = pd.to_datetime(matches["date"])
     this = matches[matches["season"] == season].sort_values("date", kind="stable")
     # Cut on a date, so no match from the checkpoint's day leaks into the fit.
@@ -124,7 +139,7 @@ def checkpoint_forecasts(
 
     table = standings(played, teams)
     return {
-        "model": simulate(engine, table, remaining, model_rates),
+        "model": simulate(engine, table, remaining, model_rates, params),
         "baseline": simulate(engine, table, remaining, baseline_rates),
         "actual": outcomes(final_positions(this, teams)),
     }

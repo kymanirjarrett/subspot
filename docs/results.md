@@ -109,6 +109,91 @@ cmake --build engine/build-py -j
 PYTHONPATH=engine/build-py python -m subspot_ml.season_backtest
 ```
 
+## Game state
+
+The engine can make scoring rates depend on the minute and the score (see
+[`match_sim.hpp`](../engine/include/subspot/match_sim.hpp)): six 15-minute bins for the time of
+the match, and a multiplier for each side's own goal difference, capped at two either way. This
+section fits those parameters by maximum likelihood on the goal times of 2025-26
+([openfootball](https://github.com/openfootball/england)), given each match's walk-forward
+pre-match expected goals, and checks whether they improve the forecasts. 2025-26 is the only
+season with goal times, so every number here comes from one season.
+
+The five forecasts separate two effects. "Constant rates" is what the engine plays by default.
+Dixon-Coles' low-score correction raises draws without game state, so the game-state engine is
+also run on plain Poisson base rates, where it has no such help.
+
+<!-- game-state:start -->
+Fitted on all 378 2025-26 matches (1041 goals) with Dixon-Coles pre-match rates. Each value has a 95% interval; 1 means no effect.
+
+| Minutes | Scoring rate vs flat |
+| --- | ---: |
+| 0 to 15 | 0.69 (0.57 to 0.80) |
+| 15 to 30 | 0.65 (0.53 to 0.76) |
+| 30 to 45 | 1.23 (1.08 to 1.38) |
+| 45 to 60 | 0.92 (0.79 to 1.05) |
+| 60 to 75 | 0.95 (0.81 to 1.08) |
+| 75 to 90 | 1.57 (1.41 to 1.74) |
+
+| Own goal difference | Home multiplier | Away multiplier |
+| --- | ---: | ---: |
+| 2+ behind | 1.04 (0.74 to 1.47) | 1.03 (0.77 to 1.37) |
+| 1 behind | 1.06 (0.86 to 1.31) | 1.30 (1.08 to 1.56) |
+| level | 1.11 (0.99 to 1.26) | 0.99 (0.86 to 1.14) |
+| 1 ahead | 0.95 (0.79 to 1.13) | 0.84 (0.66 to 1.07) |
+| 2+ ahead | 0.73 (0.56 to 0.95) | 1.09 (0.78 to 1.53) |
+
+Match forecasts for the 280 matches from the first week after 100 matches, with the game-state parameters refitted before each week. 0.296 of them were draws. Lower is better for every loss.
+
+| Forecast | Log loss | Brier | Scoreline log loss | Mean P(draw) |
+| --- | ---: | ---: | ---: | ---: |
+| Poisson, constant rates | 1.0583 | 0.6402 | 2.9856 | 0.246 |
+| Poisson + game state | 1.0700 | 0.6482 | 2.9861 | 0.234 |
+| Dixon-Coles rates, constant | 1.0500 | 0.6342 | 2.9475 | 0.240 |
+| Dixon-Coles rates + game state | 1.0593 | 0.6402 | 2.9502 | 0.232 |
+| Dixon-Coles with low-score correction | 1.0471 | 0.6325 | 2.9425 | 0.261 |
+
+Draw calibration: mean predicted P(draw) / observed draw rate (matches), by predicted P(draw).
+
+| Forecast | below 0.22 | 0.22 to 0.25 | 0.25 to 0.28 | 0.28 and up |
+| --- | ---: | ---: | ---: | ---: |
+| Poisson, constant rates | 0.186 / 0.288 (73) | 0.237 / 0.307 (88) | 0.260 / 0.309 (68) | 0.332 / 0.275 (51) |
+| Poisson + game state | 0.175 / 0.284 (102) | 0.234 / 0.276 (58) | 0.264 / 0.329 (73) | 0.318 / 0.298 (47) |
+| Dixon-Coles rates, constant | 0.184 / 0.364 (66) | 0.236 / 0.277 (101) | 0.263 / 0.247 (73) | 0.303 / 0.325 (40) |
+| Dixon-Coles rates + game state | 0.174 / 0.305 (95) | 0.236 / 0.250 (72) | 0.266 / 0.319 (69) | 0.298 / 0.318 (44) |
+| Dixon-Coles with low-score correction | 0.184 / 0.391 (46) | 0.239 / 0.250 (48) | 0.266 / 0.304 (92) | 0.306 / 0.266 (94) |
+
+Season-odds Brier for 2025-26 (20 teams, 20,000 simulated seasons per checkpoint, Dixon-Coles rates), with game-state parameters fitted on the goal times before each checkpoint.
+
+| After | Title: constant | Title: game state | Top four: constant | Top four: game state | Relegation: constant | Relegation: game state |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 rounds | 0.0026 | 0.0019 | 0.1358 | 0.1368 | 0.0661 | 0.0682 |
+| 19 rounds | 0.0075 | 0.0074 | 0.0693 | 0.0699 | 0.0028 | 0.0027 |
+| 28 rounds | 0.0073 | 0.0072 | 0.0455 | 0.0476 | 0.0032 | 0.0028 |
+<!-- game-state:end -->
+
+The fitted parameters show a real time effect: about 57% more goals than a flat rate in the last
+15 minutes, and 31 to 35% fewer in the first half hour. The score effects are weaker. Away sides
+a goal behind score about 30% faster, and home sides two up slow down, but the other intervals
+include 1.
+
+None of it improves the forecasts. With game state, match log loss, Brier and scoreline log loss
+are all slightly worse on both base models, and the predicted draw rate falls, when 29.6% of
+these matches were draws and every model already predicted too few. The time profile alone
+cannot change a final score: under constant multipliers it only moves goals around the clock.
+So the forecasts depend on the score multipliers, which are noisy with one season of data
+(each week's refit sees about 100 to 370 matches). Dixon-Coles' low-score correction, one extra
+parameter fitted on two seasons of final scores, remains the best forecast on every loss.
+
+Season odds are mixed and differ by far less than the noise of 20 teams in a single season: game
+state is better on title odds and later relegation odds and worse on top four. Averaged over the
+nine cells it is slightly worse (0.0383 against 0.0378), so the season simulator keeps its
+constant-rate defaults. More seasons of goal times would be the way to revisit this.
+
+```bash
+PYTHONPATH=engine/build-py python -m subspot_ml.game_state_backtest
+```
+
 ## Engine benchmarks
 
 Seasons simulated per second for a full 20-team, 380-fixture season, from
