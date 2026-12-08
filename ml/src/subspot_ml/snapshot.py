@@ -33,7 +33,7 @@ from subspot_ml.models.neural import NeuralGoals
 CURRENT_SEASON = "2627"
 HISTORY = ("2425", "2526")
 FIXTURES_URL = f"{SITE}fixtures.csv"
-# Chosen on 2020-21 by `python -m subspot_ml.train` (see the README's PyTorch results).
+# Chosen on 2020-21 by `python -m subspot_ml.train` (see the PyTorch results in docs/results.md).
 MODEL_SETTINGS = {"dim": 1, "l2": 10.0, "xi": 0.003}
 APP_RESOURCES = REPO_ROOT / "ios" / "Subspot" / "Resources"
 
