@@ -60,7 +60,7 @@ def tune_neural(matches: pd.DataFrame, xi: float) -> tuple[tuple[int, float], di
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--readme", type=Path, default=REPO_ROOT / "README.md")
+    parser.add_argument("--readme", type=Path, default=REPO_ROOT / "docs" / "results.md")
     parser.add_argument(
         "--out", type=Path, default=REPO_ROOT / "ml" / "artifacts" / "goal_rates.pt"
     )

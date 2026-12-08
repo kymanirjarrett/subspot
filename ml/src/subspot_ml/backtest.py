@@ -180,7 +180,7 @@ def write_readme(readme: Path, body: str, block: str = "backtest") -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--readme", type=Path, default=REPO_ROOT / "README.md")
+    parser.add_argument("--readme", type=Path, default=REPO_ROOT / "docs" / "results.md")
     args = parser.parse_args(argv)
 
     matches = load_seasons(args.data_dir)
