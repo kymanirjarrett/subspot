@@ -70,5 +70,3 @@ Match results and bookmaker closing odds come from
 [football-data.co.uk](https://www.football-data.co.uk/), and goal times from
 [openfootball](https://github.com/openfootball/england) (public domain). Subspot is a forecasting
 project. It does not offer betting advice or facilitate wagering.
-
-© 2026 Kymani Jarrett. All rights reserved.

@@ -167,20 +167,20 @@ def calibration_markdown(f: dict, names: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
-def write_readme(readme: Path, body: str, block: str = "backtest") -> None:
+def write_results_block(path: Path, body: str, block: str = "backtest") -> None:
     """Replace the text between ``<!-- {block}:start -->`` and ``<!-- {block}:end -->``."""
     start, end = f"<!-- {block}:start -->", f"<!-- {block}:end -->"
-    text = readme.read_text()
+    text = path.read_text()
     pattern = re.compile(re.escape(start) + ".*?" + re.escape(end), re.S)
     if not pattern.search(text):
-        raise ValueError(f"{readme} has no {start} ... {end} block to replace")
-    readme.write_text(pattern.sub(lambda _: f"{start}\n{body}\n{end}", text))
+        raise ValueError(f"{path} has no {start} ... {end} block to replace")
+    path.write_text(pattern.sub(lambda _: f"{start}\n{body}\n{end}", text))
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--readme", type=Path, default=REPO_ROOT / "docs" / "results.md")
+    parser.add_argument("--results", type=Path, default=REPO_ROOT / "docs" / "results.md")
     args = parser.parse_args(argv)
 
     matches = load_seasons(args.data_dir)
@@ -205,8 +205,8 @@ def main(argv: list[str] | None = None) -> None:
         ]
     )
     print(body)
-    write_readme(args.readme, body)
-    print(f"Updated {args.readme}")
+    write_results_block(args.results, body)
+    print(f"Updated {args.results}")
 
 
 if __name__ == "__main__":

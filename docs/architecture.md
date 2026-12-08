@@ -6,18 +6,18 @@
 | --- | --- |
 | Ingestion (Python) | Download results and closing odds from football-data.co.uk, and 2025-26 goal times from openfootball, into a local cache (`ml/data/raw`) |
 | Walk-forward refits (Python) | Refit every model before each matchweek on matches played before it, so nothing after kickoff leaks in |
-| Model (PyTorch) | Predict each side's expected goals from team embeddings, form, rest and home advantage |
+| Model (PyTorch) | Predict each side's expected goals from attack and defence ratings, style embeddings and home advantage |
 | Engine (C++) | Turn expected goals into full distributions by simulating each match many times |
 | Evaluation (Python) | Walk-forward backtests scored with log loss and Brier score vs Pinnacle closing odds |
-| App (SwiftUI) | Show forecasts, scoreline heatmaps, live re-simulation and the model's report card |
+| App (SwiftUI) | A fixtures tab with win, draw and loss probabilities, and a season tab with simulated title, top-four and relegation odds |
 
 ## Design decisions
 
 ### One simulation engine, two hosts
 
 The engine is written once in C++ and exposed to Python with pybind11 and to Swift with C++
-interoperability. Backtests and the app therefore run identical code, so the accuracy numbers
-published in the app describe the code that produces its forecasts.
+interoperability. The backtests in `docs/results.md` therefore run the same engine the app ships,
+so their numbers describe the code that produces its forecasts.
 
 ### Why simulate instead of using closed-form Poisson
 
@@ -28,10 +28,10 @@ card), and in-match re-simulation from the current minute and score.
 
 ### Point-in-time correctness
 
-Every feature is computed from data available before kickoff. Leakage, such as season averages
-that include future matches, inflates backtest scores and is the most common failure in sports
-models. Features carry an `as_of` timestamp and backtests only train on matches before the one
-being predicted.
+Every prediction uses only data available before kickoff. Leakage, such as season averages that
+include future matches, inflates backtest scores and is the most common failure in sports models.
+Every fit takes an `as_of` cutoff and sees only matches played before it, and the walk-forward
+refits move that cutoff forward one matchweek at a time.
 
 ### Canonical team IDs
 

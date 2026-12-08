@@ -25,7 +25,13 @@ from types import ModuleType
 import numpy as np
 import pandas as pd
 
-from subspot_ml.backtest import REPO_ROOT, TEST_SEASONS, TRAIN_WINDOW, load_seasons, write_readme
+from subspot_ml.backtest import (
+    REPO_ROOT,
+    TEST_SEASONS,
+    TRAIN_WINDOW,
+    load_seasons,
+    write_results_block,
+)
 from subspot_ml.data.table import league_table
 from subspot_ml.models.dixon_coles import DixonColes
 
@@ -149,7 +155,7 @@ def results_table(results: list[dict]) -> str:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--readme", type=Path, default=REPO_ROOT / "docs" / "results.md")
+    parser.add_argument("--results", type=Path, default=REPO_ROOT / "docs" / "results.md")
     args = parser.parse_args(argv)
 
     engine = load_engine()
@@ -172,8 +178,8 @@ def main(argv: list[str] | None = None) -> None:
         ]
     )
     print(body)
-    write_readme(args.readme, body, block="season-backtest")
-    print(f"Updated {args.readme}")
+    write_results_block(args.results, body, block="season-backtest")
+    print(f"Updated {args.results}")
 
 
 if __name__ == "__main__":
