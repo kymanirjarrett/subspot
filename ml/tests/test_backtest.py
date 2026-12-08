@@ -82,15 +82,15 @@ def test_calibration_table_bins_cover_every_probability() -> None:
     assert sum(n for _, _, n in rows) == probs.size
 
 
-def test_write_readme_replaces_only_the_marked_block(tmp_path: Path) -> None:
-    readme = tmp_path / "README.md"
-    readme.write_text("intro\n<!-- x:start -->\nold\n<!-- x:end -->\noutro\n")
-    backtest.write_readme(readme, "new", block="x")
-    assert readme.read_text() == "intro\n<!-- x:start -->\nnew\n<!-- x:end -->\noutro\n"
+def test_write_results_block_replaces_only_the_marked_block(tmp_path: Path) -> None:
+    results = tmp_path / "results.md"
+    results.write_text("intro\n<!-- x:start -->\nold\n<!-- x:end -->\noutro\n")
+    backtest.write_results_block(results, "new", block="x")
+    assert results.read_text() == "intro\n<!-- x:start -->\nnew\n<!-- x:end -->\noutro\n"
 
 
-def test_write_readme_without_markers_raises(tmp_path: Path) -> None:
-    readme = tmp_path / "README.md"
-    readme.write_text("no markers")
+def test_write_results_block_without_markers_raises(tmp_path: Path) -> None:
+    results = tmp_path / "results.md"
+    results.write_text("no markers")
     with pytest.raises(ValueError, match="backtest:start"):
-        backtest.write_readme(readme, "new")
+        backtest.write_results_block(results, "new")

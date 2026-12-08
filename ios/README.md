@@ -38,6 +38,6 @@ python -m subspot_ml.snapshot
 
 ## Planned
 
-- Scoreline heatmap with Swift Charts (#7)
-- In-match what-if simulation, once the engine models game state (#4, #8)
+- Scoreline heatmap with Swift Charts (#30)
+- In-match what-if simulation, once the engine models game state (#4, #31)
 - TestFlight distribution (needs a paid Apple Developer membership)
