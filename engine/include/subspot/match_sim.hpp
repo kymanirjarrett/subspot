@@ -38,6 +38,33 @@ struct SimulationConfig {
   int max_goals = 10;
 };
 
+// Game state: each side's scoring intensity at minute t is
+//   xg * time_profile share of t's bin / bin length * multiplier[that side's goal difference].
+// The profile is normalized to integrate to 1 over 90 minutes, so with every multiplier at 1 a
+// side still averages xg goals. The defaults (flat profile, multipliers of 1) are today's
+// constant-rate model and keep its one-draw fast path.
+inline constexpr int kMatchMinutes = 90;
+inline constexpr int kTimeBins = 6;  // 15-minute bins
+inline constexpr int kGoalDiffStates = 5;
+// Bounds on every profile weight and multiplier, so no rate can be zero, negative or runaway.
+inline constexpr double kMaxGameStateFactor = 10.0;
+
+struct GameStateParams {
+  // Relative weight of each 15-minute bin; only ratios matter. Each in (0, kMaxGameStateFactor].
+  std::array<double, kTimeBins> time_profile{1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
+  // Indexed by the side's own goal difference: [<= -2, -1, 0, +1, >= +2]. Each in
+  // (0, kMaxGameStateFactor].
+  std::array<double, kGoalDiffStates> home_multipliers{1.0, 1.0, 1.0, 1.0, 1.0};
+  std::array<double, kGoalDiffStates> away_multipliers{1.0, 1.0, 1.0, 1.0, 1.0};
+};
+
+// Where a match starts from: a minute in [0, 90] and the goals so far (0 to kMaxGridGoals).
+struct MatchState {
+  int minute = 0;
+  int home_goals = 0;
+  int away_goals = 0;
+};
+
 struct SimulationResult {
   OutcomeProbabilities outcomes;
   double mean_home_goals;
@@ -48,9 +75,13 @@ struct SimulationResult {
 };
 
 // Monte Carlo simulation. Deterministic for a given seed and thread count, on any compiler.
-// The scoring rate is constant across the match, so each side's goals are one Poisson draw;
-// game-state effects (a leading side sitting deeper) will need per-period draws again.
+// The scoring rate is constant across the match, so each side's goals are one Poisson draw.
 SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig& config);
+
+// The same, with scoring rates that change with the minute and the score, starting from `start`.
+// A separate overload rather than default arguments, which Swift's C++ interop does not import.
+SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig& config,
+                                const GameStateParams& params, const MatchState& start);
 
 // Closed-form answer for independent Poisson goals. The simulator must converge to this
 // when rates are constant, which is how the engine is tested.

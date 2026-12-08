@@ -67,3 +67,64 @@ def test_invalid_season_input_raises_value_error(table, fixtures, sims):
 def test_oversized_scoreline_grid_raises_value_error():
     with pytest.raises(ValueError):
         engine.simulate_match(1.0, 1.0, 100, 1, max_goals=46_341)
+
+
+def test_game_state_defaults_match_the_constant_rate_engine():
+    plain = engine.simulate_match(1.4, 1.1, 5_000, 2, seed=3)
+    default = engine.simulate_match(
+        1.4,
+        1.1,
+        5_000,
+        2,
+        seed=3,
+        params=engine.GameStateParams(),
+        start=engine.MatchState(),
+    )
+    assert plain.scoreline_grid == default.scoreline_grid
+
+
+def test_starting_at_full_time_returns_the_starting_score():
+    params = engine.GameStateParams(
+        time_profile=[1, 1, 1, 2, 2, 3], home_multipliers=[2, 2, 1, 1, 1]
+    )
+    sim = engine.simulate_match(
+        1.4,
+        1.1,
+        1_000,
+        params=params,
+        start=engine.MatchState(minute=90, home_goals=1, away_goals=1),
+    )
+    assert sim.outcomes.draw == 1.0
+
+
+def test_game_state_season_runs_with_params():
+    params = engine.GameStateParams(away_multipliers=[1.3, 1.2, 1, 0.9, 0.8])
+    result = engine.simulate_season(
+        [(0, 0, 0), (0, 0, 0)],
+        [(0, 1, 1.4, 1.1)],
+        2_000,
+        top_spots=1,
+        relegation_spots=1,
+        params=params,
+    )
+    assert math.fsum(result.title) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"params": engine.GameStateParams(time_profile=[1, 1, 0, 1, 1, 1])},
+        {"params": engine.GameStateParams(home_multipliers=[1, 1, float("nan"), 1, 1])},
+        {"params": engine.GameStateParams(away_multipliers=[1, 1, 1, 1, 11])},
+        {"start": engine.MatchState(minute=91)},
+        {"start": engine.MatchState(home_goals=-1)},
+    ],
+)
+def test_bad_game_state_raises_value_error(kwargs):
+    with pytest.raises(ValueError):
+        engine.simulate_match(1.4, 1.1, 100, **kwargs)
+
+
+def test_wrong_length_lists_raise_type_error():
+    with pytest.raises(TypeError):
+        engine.GameStateParams(time_profile=[1, 1, 1])

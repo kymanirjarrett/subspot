@@ -28,20 +28,40 @@ std::vector<subspot::Fixture> full_season() {
   return fixtures;
 }
 
-void BM_SimulateSeason(benchmark::State& state) {
+void run(benchmark::State& state, const subspot::GameStateParams& params) {
   const std::vector<subspot::TeamStanding> table(kTeams, {0, 0, 0});
   const auto fixtures = full_season();
   subspot::SeasonConfig config;
   config.num_simulations = kSeasonsPerCall;
   config.num_threads = static_cast<std::size_t>(state.range(0));
   for (auto _ : state) {
-    benchmark::DoNotOptimize(subspot::simulate_season(table, fixtures, config));
+    benchmark::DoNotOptimize(subspot::simulate_season(table, fixtures, config, params));
   }
   state.SetItemsProcessed(state.iterations() * static_cast<std::int64_t>(kSeasonsPerCall));
 }
 
+// Default parameters: constant rates, one Poisson draw per side.
+void BM_SimulateSeason(benchmark::State& state) { run(state, subspot::GameStateParams{}); }
+
+// Non-trivial parameters force the event-driven path: goals later in the match, a trailing side
+// pushing and a leading side sitting deeper.
+void BM_SimulateSeasonGameState(benchmark::State& state) {
+  subspot::GameStateParams params;
+  params.time_profile = {0.85, 0.95, 1.0, 1.0, 1.05, 1.15};
+  params.home_multipliers = {1.2, 1.15, 1.0, 0.9, 0.85};
+  params.away_multipliers = {1.2, 1.15, 1.0, 0.9, 0.85};
+  run(state, params);
+}
+
 // Real (wall-clock) time, since the work is spread across threads.
 BENCHMARK(BM_SimulateSeason)
+    ->Arg(1)
+    ->Arg(2)
+    ->Arg(4)
+    ->Arg(8)
+    ->UseRealTime()
+    ->Unit(benchmark::kMillisecond);
+BENCHMARK(BM_SimulateSeasonGameState)
     ->Arg(1)
     ->Arg(2)
     ->Arg(4)

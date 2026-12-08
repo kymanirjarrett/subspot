@@ -115,12 +115,19 @@ Seasons simulated per second for a full 20-team, 380-fixture season, from
 [`engine/bench/bench_season.cpp`](../engine/bench/bench_season.cpp). Each call simulates 10,000
 seasons; figures are the median of three repetitions on the wall clock.
 
-| Threads | Time per 10,000 seasons | Seasons per second |
-| ---: | ---: | ---: |
-| 1 | 158 ms | 63,400 |
-| 2 | 81 ms | 122,800 |
-| 4 | 43 ms | 233,500 |
-| 8 | 31 ms | 327,600 |
+| Threads | Constant rates: time | Seasons per second | Game state: time | Seasons per second |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 160 ms | 62,700 | 382 ms | 26,200 |
+| 2 | 82 ms | 122,500 | 195 ms | 51,300 |
+| 4 | 44 ms | 228,100 | 108 ms | 92,400 |
+| 8 | 31 ms | 325,800 | 75 ms | 132,700 |
+
+"Constant rates" uses the default `GameStateParams`, which keep one Poisson draw per side; before
+game state was added the same benchmark ran at 62,700, 122,200, 237,200 and 331,800 seasons per
+second, so the defaults cost nothing beyond run-to-run noise. "Game state" uses a non-flat time
+profile and score-dependent multipliers, which switch every match to the event-driven path: about
+2.4 times slower, because each match now draws a waiting time and a side for every goal instead
+of two Poisson counts.
 
 Apple M4 (4 performance and 6 efficiency cores), Apple clang 21, Release build. Scaling is close
 to linear up to 4 threads; past that the extra threads land on the slower efficiency cores.
