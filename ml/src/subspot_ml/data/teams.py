@@ -1,6 +1,6 @@
 """Map every source's spelling of a club to one canonical team id.
 
-football-data.co.uk, Understat and the odds feeds all spell clubs differently
+football-data.co.uk, openfootball and the odds feeds all spell clubs differently
 ("Man United", "Manchester United"). Joining sources on raw names silently
 drops matches, so every name goes through ``canonical_team`` and unknown names
 fail loudly instead of being guessed.
@@ -16,8 +16,10 @@ _ALIASES: dict[str, str] = {
     "brentford": "brentford",
     "brighton": "brighton",
     "brighton and hove albion": "brighton",
+    "brighton & hove albion": "brighton",
     "burnley": "burnley",
     "chelsea": "chelsea",
+    "chelsea fc": "chelsea",
     "coventry": "coventry",
     "coventry city": "coventry",
     "crystal palace": "crystal_palace",

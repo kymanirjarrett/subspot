@@ -75,18 +75,18 @@ def load_matches(path: str | Path) -> pd.DataFrame:
     return df.sort_values("date", kind="stable").reset_index(drop=True)[COLUMNS]
 
 
-def download(url: str, path: Path, timeout: float = 30.0) -> None:
-    """Fetch ``url`` from football-data.co.uk into ``path``, all or nothing.
+def download(url: str, path: Path, timeout: float = 30.0, site: str = SITE) -> None:
+    """Fetch ``url`` from ``site`` (football-data.co.uk by default) into ``path``, all or nothing.
 
     The body goes to a temporary file that replaces ``path`` only once the whole response has
     arrived, so an interrupted download never leaves a truncated CSV that later runs treat as
     cached. Redirects away from the site (including to plain HTTP) and oversized responses raise.
     """
-    if not url.startswith(SITE):
-        raise ValueError(f"refusing to download from outside {SITE}: {url}")
+    if not url.startswith(site):
+        raise ValueError(f"refusing to download from outside {site}: {url}")
     with urllib.request.urlopen(url, timeout=timeout) as response:
-        if not response.geturl().startswith(SITE):
-            raise ValueError(f"{url} redirected outside {SITE}: {response.geturl()}")
+        if not response.geturl().startswith(site):
+            raise ValueError(f"{url} redirected outside {site}: {response.geturl()}")
         body = response.read(MAX_DOWNLOAD_BYTES + 1)
     if len(body) > MAX_DOWNLOAD_BYTES:
         raise ValueError(f"{url} is larger than {MAX_DOWNLOAD_BYTES} bytes")
