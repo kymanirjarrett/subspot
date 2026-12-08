@@ -29,7 +29,7 @@ from subspot_ml.backtest import (
     results_table,
     tune_xi,
     walk_forward,
-    write_readme,
+    write_results_block,
 )
 from subspot_ml.evaluation.metrics import log_loss
 from subspot_ml.models.neural import NeuralGoals
@@ -60,7 +60,7 @@ def tune_neural(matches: pd.DataFrame, xi: float) -> tuple[tuple[int, float], di
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--readme", type=Path, default=REPO_ROOT / "docs" / "results.md")
+    parser.add_argument("--results", type=Path, default=REPO_ROOT / "docs" / "results.md")
     parser.add_argument(
         "--out", type=Path, default=REPO_ROOT / "ml" / "artifacts" / "goal_rates.pt"
     )
@@ -95,8 +95,8 @@ def main(argv: list[str] | None = None) -> None:
         ]
     )
     print(body)
-    write_readme(args.readme, body, block="neural")
-    print(f"Updated {args.readme}; saved model to {args.out}")
+    write_results_block(args.results, body, block="neural")
+    print(f"Updated {args.results}; saved model to {args.out}")
 
 
 if __name__ == "__main__":

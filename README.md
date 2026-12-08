@@ -69,5 +69,3 @@ CI installs hash-locked Python dependencies from `ci/requirements/`. After chang
 Match results and bookmaker closing odds come from
 [football-data.co.uk](https://www.football-data.co.uk/). Subspot is a forecasting project. It does
 not offer betting advice or facilitate wagering.
-
-© 2026 Kymani Jarrett. All rights reserved.
