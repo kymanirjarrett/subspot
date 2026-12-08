@@ -65,4 +65,9 @@ using Fixtures = std::vector<Fixture>;
 SeasonResult simulate_season(const std::vector<TeamStanding>& table,
                              const std::vector<Fixture>& fixtures, const SeasonConfig& config);
 
+// The same, with every remaining match played under game-state scoring rates from kickoff.
+SeasonResult simulate_season(const std::vector<TeamStanding>& table,
+                             const std::vector<Fixture>& fixtures, const SeasonConfig& config,
+                             const GameStateParams& params);
+
 }  // namespace subspot

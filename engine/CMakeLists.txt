@@ -47,7 +47,8 @@ if(SUBSPOT_BUILD_TESTS)
   FetchContent_MakeAvailable(googletest)
 
   enable_testing()
-  add_executable(subspot_tests tests/test_match_sim.cpp tests/test_random.cpp tests/test_season_sim.cpp)
+  add_executable(subspot_tests tests/test_game_state.cpp tests/test_match_sim.cpp tests/test_random.cpp
+               tests/test_season_sim.cpp)
   target_link_libraries(subspot_tests PRIVATE subspot::engine GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(subspot_tests)

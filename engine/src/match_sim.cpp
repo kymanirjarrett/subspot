@@ -4,6 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 
+#include "game_state.hpp"
 #include "subspot/random.hpp"
 #include "threads.hpp"
 
@@ -19,8 +20,8 @@ struct Tally {
   std::vector<std::size_t> grid;
 };
 
-void run_batch(const MatchRates& rates, std::size_t n, std::uint64_t seed, int max_goals,
-               Tally& tally) {
+void run_batch(const MatchRates& rates, const MatchSampler& sample, const MatchState& start,
+               std::size_t n, std::uint64_t seed, int max_goals, Tally& tally) {
   std::mt19937_64 rng(seed);
   const auto width = static_cast<std::size_t>(max_goals) + 1;
   // Count in locals and write once: the tallies sit next to each other in one vector, so
@@ -29,10 +30,7 @@ void run_batch(const MatchRates& rates, std::size_t n, std::uint64_t seed, int m
   local.grid = std::move(tally.grid);
 
   for (std::size_t i = 0; i < n; ++i) {
-    // A sum of independent Poissons is Poisson with the summed rate, so one draw per side is
-    // the same distribution as 90 per-minute draws at 1/90 of the cost.
-    const int home = poisson_knuth(rates.home_xg, rng);
-    const int away = poisson_knuth(rates.away_xg, rng);
+    const auto [home, away] = sample(rates, start, rng);
     if (home > away) {
       ++local.home_wins;
     } else if (home == away) {
@@ -63,7 +61,14 @@ void validate(const MatchRates& rates) {
 }  // namespace
 
 SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig& config) {
+  return simulate_match(rates, config, GameStateParams{}, MatchState{});
+}
+
+SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig& config,
+                                const GameStateParams& params, const MatchState& start) {
   validate(rates);
+  validate(params);
+  validate(start);
   if (config.num_simulations == 0) {
     throw std::invalid_argument("num_simulations must be positive");
   }
@@ -80,9 +85,10 @@ SimulationResult simulate_match(const MatchRates& rates, const SimulationConfig&
   }
   const std::size_t base = config.num_simulations / threads;
   const std::size_t remainder = config.num_simulations % threads;
+  const MatchSampler sample(params);
   run_on_threads(threads, [&](std::size_t t) {
     const std::size_t n = base + (t < remainder ? 1 : 0);
-    run_batch(rates, n, split_mix(config.seed + t), config.max_goals, tallies[t]);
+    run_batch(rates, sample, start, n, split_mix(config.seed + t), config.max_goals, tallies[t]);
   });
 
   Tally total;

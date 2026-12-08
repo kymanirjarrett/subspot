@@ -6,6 +6,7 @@
 #include <random>
 #include <stdexcept>
 
+#include "game_state.hpp"
 #include "subspot/random.hpp"
 #include "threads.hpp"
 
@@ -65,7 +66,8 @@ int validate(const std::vector<TeamStanding>& table, const std::vector<Fixture>&
 }
 
 void run_batch(const std::vector<TeamStanding>& table, const std::vector<Fixture>& fixtures,
-               std::size_t sims, std::uint64_t seed, int max_points, Tally& tally) {
+               const MatchSampler& sample, std::size_t sims, std::uint64_t seed, int max_points,
+               Tally& tally) {
   const std::size_t n = table.size();
   const auto width = static_cast<std::size_t>(max_points) + 1;
 
@@ -83,8 +85,7 @@ void run_batch(const std::vector<TeamStanding>& table, const std::vector<Fixture
       goals_for[t] = table[t].goals_for;
     }
     for (const auto& f : fixtures) {
-      const int home = poisson_knuth(f.rates.home_xg, rng);
-      const int away = poisson_knuth(f.rates.away_xg, rng);
+      const auto [home, away] = sample(f.rates, MatchState{}, rng);
       goals_for[f.home] += home;
       goals_for[f.away] += away;
       goal_diff[f.home] += home - away;
@@ -120,7 +121,14 @@ void run_batch(const std::vector<TeamStanding>& table, const std::vector<Fixture
 
 SeasonResult simulate_season(const std::vector<TeamStanding>& table,
                              const std::vector<Fixture>& fixtures, const SeasonConfig& config) {
+  return simulate_season(table, fixtures, config, GameStateParams{});
+}
+
+SeasonResult simulate_season(const std::vector<TeamStanding>& table,
+                             const std::vector<Fixture>& fixtures, const SeasonConfig& config,
+                             const GameStateParams& params) {
   const int max_points = validate(table, fixtures, config);
+  validate(params);
   const std::size_t n = table.size();
 
   const auto width = static_cast<std::size_t>(max_points) + 1;
@@ -133,9 +141,10 @@ SeasonResult simulate_season(const std::vector<TeamStanding>& table,
   }
   const std::size_t base = config.num_simulations / threads;
   const std::size_t remainder = config.num_simulations % threads;
+  const MatchSampler sample(params);
   run_on_threads(threads, [&](std::size_t t) {
     const std::size_t sims = base + (t < remainder ? 1 : 0);
-    run_batch(table, fixtures, sims, split_mix(config.seed + t), max_points, tallies[t]);
+    run_batch(table, fixtures, sample, sims, split_mix(config.seed + t), max_points, tallies[t]);
   });
 
   const auto total = static_cast<double>(config.num_simulations);
