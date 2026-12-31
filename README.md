@@ -39,6 +39,20 @@ better). The engine simulates about 327,000 seasons per second on 8 threads of a
 Calibration, season-odds backtests and how to rebuild every table are in
 [`ml/results.md`](ml/results.md).
 
+## Design decisions
+
+- **One engine, two hosts.** The simulator is written once in C++ and used from both Python and
+  Swift, so the backtest numbers describe the code the app ships.
+- **Simulation over a formula.** Constant scoring rates have a closed-form answer, and the engine's
+  tests check against it. Simulating also allows rates that change with the score or the minute,
+  and restarting from a match in progress.
+- **No future data.** Every fit takes a cutoff and sees only matches played before it. Leaking
+  later results is the easiest way to make a sports model look better than it is.
+- **Unknown team names raise an error.** Sources spell clubs differently, so every name maps to one
+  ID instead of silently dropping rows.
+- **The benchmark is the closing line.** Pinnacle's closing odds are the strongest public forecast,
+  so results are reported as the gap to them, not as betting returns.
+
 ## Getting started
 
 ```bash
