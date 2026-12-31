@@ -30,7 +30,6 @@ the app as Core ML, parity-tested against PyTorch.
 | [`engine/`](engine) | Match and season simulators, tests, benchmarks | C++20, CMake, GoogleTest, pybind11 |
 | [`ml/`](ml) | Data loading, Poisson, Dixon-Coles and PyTorch models, backtests, Core ML export | Python, PyTorch, coremltools |
 | [`ios/`](ios) | SwiftUI app and `SubspotKit` (engine bridge, Core ML, view models) | Swift, SwiftUI, Core ML |
-| [`docs/`](docs) | [Design decisions](docs/architecture.md) and [full results](docs/results.md) | |
 
 ## Results
 
@@ -38,7 +37,21 @@ In a walk-forward backtest over 1,722 matches (2021-22 to 2025-26), the PyTorch 
 log loss of 0.973 against Dixon-Coles' 0.983 and the Pinnacle closing line's 0.947 (lower is
 better). The engine simulates about 327,000 seasons per second on 8 threads of an Apple M4.
 Calibration, season-odds backtests and how to rebuild every table are in
-[`docs/results.md`](docs/results.md).
+[`ml/results.md`](ml/results.md).
+
+## Design decisions
+
+- **One engine, two hosts.** The simulator is written once in C++ and used from both Python and
+  Swift, so the backtest numbers describe the code the app ships.
+- **Simulation over a formula.** Constant scoring rates have a closed-form answer, and the engine's
+  tests check against it. Simulating also allows rates that change with the score or the minute,
+  and restarting from a match in progress.
+- **No future data.** Every fit takes a cutoff and sees only matches played before it. Leaking
+  later results is the easiest way to make a sports model look better than it is.
+- **Unknown team names raise an error.** Sources spell clubs differently, so every name maps to one
+  ID instead of silently dropping rows.
+- **The benchmark is the closing line.** Pinnacle's closing odds are the strongest public forecast,
+  so results are reported as the gap to them, not as betting returns.
 
 ## Getting started
 
@@ -61,7 +74,7 @@ xcodebuild build -project ios/Subspot.xcodeproj -scheme Subspot -destination 'ge
 pip install pre-commit && pre-commit install
 ```
 
-CI installs hash-locked Python dependencies from `ci/requirements/`. After changing
+CI installs hash-locked Python dependencies from `.github/requirements/`. After changing
 `ml/pyproject.toml`, regenerate them with `scripts/lock-ci-deps.sh`.
 
 ## Credits and disclaimer

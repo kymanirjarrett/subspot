@@ -3,9 +3,9 @@ name: Engine
 on:
   push:
     branches: [main]
-    paths: ["engine/**", "ci/requirements/bindings.txt", ".github/workflows/engine.yml"]
+    paths: ["engine/**", ".github/requirements/bindings.txt", ".github/workflows/engine.yml"]
   pull_request:
-    paths: ["engine/**", "ci/requirements/bindings.txt", ".github/workflows/engine.yml"]
+    paths: ["engine/**", ".github/requirements/bindings.txt", ".github/workflows/engine.yml"]
 
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install --require-hashes -r ci/requirements/bindings.txt
+      - run: pip install --require-hashes -r .github/requirements/bindings.txt
       - name: Build
         run: |
           cmake -S engine -B engine/build-py -DSUBSPOT_BUILD_TESTS=OFF -DSUBSPOT_BUILD_PYTHON=ON \
