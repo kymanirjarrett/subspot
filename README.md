@@ -60,7 +60,7 @@ xcodebuild build -project ios/Subspot.xcodeproj -scheme Subspot -destination 'ge
 pip install pre-commit && pre-commit install
 ```
 
-CI installs hash-locked Python dependencies from `ci/requirements/`. After changing
+CI installs hash-locked Python dependencies from `.github/requirements/`. After changing
 `ml/pyproject.toml`, regenerate them with `scripts/lock-ci-deps.sh`.
 
 ## Credits and disclaimer

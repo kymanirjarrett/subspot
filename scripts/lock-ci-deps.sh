@@ -6,7 +6,7 @@
 # PyPI ones.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-out=ci/requirements
+out=.github/requirements
 mkdir -p "$out"
 common=(--python-version 3.12 --generate-hashes --quiet "$@")
 
