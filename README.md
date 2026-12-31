@@ -30,7 +30,6 @@ the app as Core ML, parity-tested against PyTorch.
 | [`engine/`](engine) | Match and season simulators, tests, benchmarks | C++20, CMake, GoogleTest, pybind11 |
 | [`ml/`](ml) | Data loading, Poisson, Dixon-Coles and PyTorch models, backtests, Core ML export | Python, PyTorch, coremltools |
 | [`ios/`](ios) | SwiftUI app and `SubspotKit` (engine bridge, Core ML, view models) | Swift, SwiftUI, Core ML |
-| [`docs/`](docs) | [Design decisions](docs/architecture.md) and [full results](docs/results.md) | |
 
 ## Results
 
@@ -38,7 +37,7 @@ In a walk-forward backtest over 1,722 matches (2021-22 to 2025-26), the PyTorch 
 log loss of 0.973 against Dixon-Coles' 0.983 and the Pinnacle closing line's 0.947 (lower is
 better). The engine simulates about 327,000 seasons per second on 8 threads of an Apple M4.
 Calibration, season-odds backtests and how to rebuild every table are in
-[`docs/results.md`](docs/results.md).
+[`ml/results.md`](ml/results.md).
 
 ## Getting started
 

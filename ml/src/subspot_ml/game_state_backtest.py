@@ -3,7 +3,7 @@
     python -m subspot_ml.game_state_backtest
 
 Needs the engine's pybind11 module (``_engine``) on the path for the season odds; see
-docs/results.md.
+ml/results.md.
 
 Only 2025-26 has goal times (openfootball), so everything here is that one season:
 
@@ -197,7 +197,7 @@ def season_odds(engine, matches: pd.DataFrame, season: pd.DataFrame, goals: pd.D
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--results", type=Path, default=REPO_ROOT / "docs" / "results.md")
+    parser.add_argument("--results", type=Path, default=REPO_ROOT / "ml" / "results.md")
     args = parser.parse_args(argv)
 
     engine = load_engine()

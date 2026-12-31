@@ -2,7 +2,7 @@
 
     python -m subspot_ml.season_backtest
 
-Needs the engine's pybind11 module (``_engine``) on the path; see docs/results.md.
+Needs the engine's pybind11 module (``_engine``) on the path; see ml/results.md.
 
 At three checkpoints in each test season (after 10, 19 and 28 rounds, that is 100, 190 and 280
 matches), Dixon-Coles is fitted on the two years before the checkpoint, every remaining fixture
@@ -47,7 +47,7 @@ def load_engine() -> ModuleType:
         import _engine
     except ImportError as error:
         raise ImportError(
-            "The season backtest needs the engine's Python module. Build it (see docs/results.md) "
+            "The season backtest needs the engine's Python module. Build it (see ml/results.md) "
             "and put the build directory on PYTHONPATH."
         ) from error
     return _engine
@@ -170,7 +170,7 @@ def results_table(results: list[dict]) -> str:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "ml" / "data" / "raw")
-    parser.add_argument("--results", type=Path, default=REPO_ROOT / "docs" / "results.md")
+    parser.add_argument("--results", type=Path, default=REPO_ROOT / "ml" / "results.md")
     args = parser.parse_args(argv)
 
     engine = load_engine()
